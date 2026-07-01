@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบดิจิทัล มหาวิทยาลัยราชภัฏพิบูลสงคราม | PSRU</title>
+<meta name="description" content="ศูนย์รวมระบบดิจิทัล กองวิเทศสัมพันธ์ มหาวิทยาลัยราชภัฏพิบูลสงคราม — แดชบอร์ดผู้บริหารและระบบเอกสารอัจฉริยะ">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { psru: { navy:'#002C6C', navyDark:'#001A40', gold:'#D4AF37', goldHover:'#B89328' } },
+  fontFamily: { sans:['Sarabun','Inter','sans-serif'] }
+}}}
+</script>
+<style>
+  body{ font-family:'Sarabun','Inter',sans-serif; }
+  .gradient-navy{ background:linear-gradient(135deg,#002C6C 0%,#001A40 100%); }
+  .gradient-gold{ background:linear-gradient(135deg,#D4AF37 0%,#B89328 100%); }
+  .app-card{ transition:transform .25s, box-shadow .25s; }
+  .app-card:hover{ transform:translateY(-6px); box-shadow:0 24px 48px -12px rgba(0,44,108,.35); }
+  .blob{ position:absolute; border-radius:9999px; filter:blur(70px); opacity:.25; }
+</style>
+</head>
+<body class="gradient-navy min-h-screen text-white relative overflow-hidden">
+
+  <div class="blob w-96 h-96 bg-psru-gold -top-20 -right-20"></div>
+  <div class="blob w-96 h-96 bg-blue-400 bottom-0 -left-24"></div>
+  <div class="absolute inset-0 opacity-[0.06] bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+
+  <div class="relative z-10 max-w-5xl mx-auto px-5 py-6 sm:py-10 min-h-screen flex flex-col justify-center">
+
+    <!-- header -->
+    <header class="flex items-center gap-3 mb-6 sm:mb-8">
+      <div class="w-11 h-11 rounded-xl gradient-gold flex items-center justify-center text-psru-navy font-extrabold text-xl shrink-0">P</div>
+      <div class="leading-tight">
+        <div class="font-extrabold tracking-wide">PSRU Digital</div>
+        <div class="text-psru-gold text-[11px] sm:text-xs">กองวิเทศสัมพันธ์ มหาวิทยาลัยราชภัฏพิบูลสงคราม</div>
+      </div>
+    </header>
+
+    <!-- hero -->
+    <div class="mb-6 sm:mb-8 max-w-2xl">
+      <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">ศูนย์รวมระบบดิจิทัล<br><span class="text-psru-gold">สำหรับผู้บริหารและองค์กร</span></h1>
+      <p class="text-blue-100/80 mt-3 text-sm sm:text-base leading-relaxed">เลือกระบบที่ต้องการใช้งาน — ใช้งานได้ทันทีบนเบราว์เซอร์ ทั้งคอมพิวเตอร์และมือถือ</p>
+    </div>
+
+    <!-- app cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+
+      <a href="executive-dashboard.html" class="app-card group bg-white rounded-3xl p-6 text-slate-800 block">
+        <div class="flex items-start justify-between mb-5">
+          <div class="w-14 h-14 rounded-2xl gradient-navy text-white grid place-items-center text-2xl"><i class="fa-solid fa-chart-line"></i></div>
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700">แนะนำ</span>
+        </div>
+        <h2 class="text-xl font-extrabold text-psru-navy">Executive Pulse</h2>
+        <p class="text-sm text-slate-500 mb-4">ระบบติดตามการเข้าร่วมกิจกรรมของผู้บริหาร</p>
+        <ul class="text-sm text-slate-600 space-y-1.5 mb-5">
+          <li><i class="fa-solid fa-check text-emerald-500 w-5"></i>ภาพรวม KPI · เมทริกซ์ · รายสัปดาห์ · รายบุคคล</li>
+          <li><i class="fa-solid fa-check text-emerald-500 w-5"></i>สร้างแบบสำรวจ + ลิงก์ให้ตอบ + กำหนดปิดรับ</li>
+          <li><i class="fa-solid fa-check text-emerald-500 w-5"></i>นำเข้า Excel/CSV · ส่งออก · พิมพ์</li>
+        </ul>
+        <span class="inline-flex items-center gap-2 font-bold text-psru-navy group-hover:text-psru-goldHover">เข้าใช้งาน <i class="fa-solid fa-arrow-right transition-transform group-hover:translate-x-1"></i></span>
+      </a>
+
+      <a href="docintel.html" class="app-card group bg-white rounded-3xl p-6 text-slate-800 block">
+        <div class="flex items-start justify-between mb-5">
+          <div class="w-14 h-14 rounded-2xl gradient-gold text-psru-navy grid place-items-center text-2xl"><i class="fa-solid fa-folder-tree"></i></div>
+        </div>
+        <h2 class="text-xl font-extrabold text-psru-navy">DocIntel</h2>
+        <p class="text-sm text-slate-500 mb-4">ศูนย์กลางความรู้และวิเคราะห์เอกสารอัจฉริยะ</p>
+        <ul class="text-sm text-slate-600 space-y-1.5 mb-5">
+          <li><i class="fa-solid fa-check text-emerald-500 w-5"></i>คลังเอกสาร · ค้นหาขั้นสูง · Viewer</li>
+          <li><i class="fa-solid fa-check text-emerald-500 w-5"></i>เปรียบเทียบเอกสาร · AI Analyzer · AI Chat</li>
+          <li><i class="fa-solid fa-check text-emerald-500 w-5"></i>Knowledge Graph · Report Center</li>
+        </ul>
+        <span class="inline-flex items-center gap-2 font-bold text-psru-navy group-hover:text-psru-goldHover">เข้าใช้งาน <i class="fa-solid fa-arrow-right transition-transform group-hover:translate-x-1"></i></span>
+      </a>
+
+    </div>
+
+    <!-- footer -->
+    <footer class="mt-8 sm:mt-10 text-center text-xs text-blue-200/60">
+      © 2569 มหาวิทยาลัยราชภัฏพิบูลสงคราม · กองวิเทศสัมพันธ์
+    </footer>
+
+  </div>
+</body>
+</html>

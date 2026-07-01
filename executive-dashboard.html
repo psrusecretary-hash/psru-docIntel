@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบติดตามการเข้าร่วมกิจกรรมของผู้บริหาร | PSRU</title>
+<meta name="description" content="แดชบอร์ดผู้บริหาร มหาวิทยาลัยราชภัฏพิบูลสงคราม — ติดตามและวิเคราะห์การเข้าร่วมกิจกรรมของทีมบริหารรายสัปดาห์">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    colors: {
+      psru: { navy:'#002C6C', navyLight:'#0B3C82', navyDark:'#001A40', royal:'#1D4ED8',
+              gold:'#D4AF37', goldHover:'#B89328', bgLight:'#F4F7FA', textDark:'#1E293B', textLight:'#64748B' }
+    },
+    fontFamily:{ sans:['Sarabun','Inter','sans-serif'], thai:['Sarabun','sans-serif'] }
+  }}
+}
+</script>
+<style>
+  html{ scroll-behavior:smooth; }
+  body{ font-family:'Sarabun','Inter',sans-serif; }
+  ::-webkit-scrollbar{ width:9px; height:9px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:#cbd5e1; border-radius:5px; }
+  .dark ::-webkit-scrollbar-thumb{ background:#475569; }
+  .view{ display:none; }
+  .view.active{ display:block; animation:fadeIn .35s ease; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+  .gradient-navy{ background:linear-gradient(135deg,#002C6C 0%,#001A40 100%); }
+  .gradient-gold{ background:linear-gradient(135deg,#D4AF37 0%,#B89328 100%); }
+  .nav-item{ border-left:3px solid transparent; transition:all .2s; }
+  .nav-item.active{ background:rgba(212,175,55,.16); color:#D4AF37; border-left-color:#D4AF37; }
+  .nav-item:not(.active):hover{ background:rgba(255,255,255,.06); }
+  .nav-item:focus-visible{ outline:2px solid #D4AF37; outline-offset:-2px; }
+  .nav-primary{ border-left:none; background:rgba(212,175,55,.10); border:1px solid rgba(212,175,55,.35); }
+  .nav-primary:hover{ background:rgba(212,175,55,.18); }
+  .nav-primary.active{ border-left:none; background:rgba(212,175,55,.22); }
+  .card{ background:#fff; border:1px solid #eef2f7; }
+  .dark .card{ background:#1e293b; border-color:#334155; }
+  .dark body, .dark{ }
+  .dark .bg-white{ background:#1e293b !important; }
+  .dark .bg-psru-bgLight{ background:#0f172a !important; }
+  .dark .text-psru-textDark{ color:#e2e8f0 !important; }
+  .dark .text-psru-textLight{ color:#94a3b8 !important; }
+  .dark .border-slate-100,.dark .border-slate-200{ border-color:#334155 !important; }
+  .dark .bg-slate-50{ background:#0f172a !important; }
+  .dark .bg-slate-100{ background:#293548 !important; }
+  .cell{ transition:transform .12s; }
+  .cell:hover{ transform:scale(1.18); z-index:5; position:relative; }
+  .kpi-ring{ transition:stroke-dashoffset 1s ease; }
+  @media print{ #sidebar,#topbar,.no-print{ display:none !important; } #main{ margin:0 !important; } .view{ display:block !important; } body{ background:#fff; } }
+</style>
+</head>
+<body class="bg-psru-bgLight text-psru-textDark antialiased">
+
+<!-- ===================== SIDEBAR ===================== -->
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 gradient-navy text-white flex flex-col -translate-x-full lg:translate-x-0 transition-transform duration-300">
+  <div class="px-5 py-5 flex items-center gap-3 border-b border-white/10">
+    <div class="w-11 h-11 rounded-xl gradient-gold flex items-center justify-center text-psru-navy font-extrabold text-xl shrink-0">ผบ</div>
+    <div class="leading-tight">
+      <div class="font-extrabold tracking-wide">Executive Pulse</div>
+      <div class="text-psru-gold text-[11px]">ติดตามการเข้าร่วมกิจกรรม</div>
+    </div>
+  </div>
+  <nav class="flex-1 py-4 space-y-1 overflow-y-auto text-sm" role="navigation" aria-label="เมนูหลัก">
+    <a data-nav="builder" class="nav-item nav-primary flex items-center gap-3 px-4 py-3.5 mx-3 mb-3 rounded-xl cursor-pointer" role="button" tabindex="0" aria-label="สร้างแบบสำรวจ — เริ่มต้นใช้งานที่นี่">
+      <i class="fa-solid fa-clipboard-list w-5 text-center text-lg text-psru-gold"></i>
+      <span class="flex-1 font-bold text-[15px]">สร้างแบบสำรวจ</span>
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-psru-gold text-psru-navy shrink-0">เริ่มที่นี่</span>
+    </a>
+    <div class="mx-5 mb-2 border-t border-white/10" aria-hidden="true"></div>
+    <a data-nav="overview" class="nav-item active flex items-center gap-3 px-5 py-3 cursor-pointer" role="button" tabindex="0" aria-label="ภาพรวมผู้บริหาร"><i class="fa-solid fa-gauge-high w-5 text-center"></i>ภาพรวมผู้บริหาร</a>
+    <a data-nav="matrix" class="nav-item flex items-center gap-3 px-5 py-3 cursor-pointer" role="button" tabindex="0" aria-label="ตารางสถานะรวม"><i class="fa-solid fa-table-cells w-5 text-center"></i>ตารางสถานะรวม</a>
+    <a data-nav="weekly" class="nav-item flex items-center gap-3 px-5 py-3 cursor-pointer" role="button" tabindex="0" aria-label="รายสัปดาห์"><i class="fa-solid fa-calendar-week w-5 text-center"></i>รายสัปดาห์</a>
+    <a data-nav="people" class="nav-item flex items-center gap-3 px-5 py-3 cursor-pointer" role="button" tabindex="0" aria-label="รายบุคคลและอันดับ"><i class="fa-solid fa-ranking-star w-5 text-center"></i>รายบุคคล &amp; อันดับ</a>
+    <div class="px-5 pt-5 pb-2 text-[11px] uppercase tracking-wider text-blue-200/50">เครื่องมือ</div>
+    <a data-nav="help" class="nav-item flex items-center gap-3 px-5 py-3 cursor-pointer" role="button" tabindex="0" aria-label="ช่วยเหลือและคู่มือการใช้งาน"><i class="fa-solid fa-circle-question w-5 text-center"></i>ช่วยเหลือ &amp; คู่มือ</a>
+    <a onclick="window.print()" class="nav-item flex items-center gap-3 px-5 py-3 cursor-pointer" role="button" tabindex="0" aria-label="พิมพ์หรือบันทึกเป็น PDF" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.print();}"><i class="fa-solid fa-print w-5 text-center"></i>พิมพ์ / บันทึก PDF</a>
+    <a onclick="exportCSV()" class="nav-item flex items-center gap-3 px-5 py-3 cursor-pointer" role="button" tabindex="0" aria-label="ส่งออกเป็นไฟล์ CSV" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();exportCSV();}"><i class="fa-solid fa-file-csv w-5 text-center"></i>ส่งออก CSV</a>
+  </nav>
+  <div class="px-5 py-4 border-t border-white/10 text-[11px] text-blue-200/60">
+    © 2569 มหาวิทยาลัยราชภัฏพิบูลสงคราม<br>กองวิเทศสัมพันธ์
+  </div>
+</aside>
+<div id="backdrop" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+<!-- ===================== MAIN ===================== -->
+<div id="main" class="lg:ml-64 min-h-screen flex flex-col">
+  <!-- TOPBAR -->
+  <header id="topbar" class="sticky top-0 z-20 bg-white/90 dark:bg-slate-800/90 backdrop-blur border-b border-slate-100 px-4 sm:px-6 py-3 flex items-center gap-3">
+    <button onclick="toggleSidebar()" class="lg:hidden text-psru-navy dark:text-white text-xl"><i class="fa-solid fa-bars"></i></button>
+    <div class="flex-1 min-w-0">
+      <h1 id="pageTitle" class="font-extrabold text-psru-navy dark:text-white text-lg sm:text-xl truncate">ภาพรวมผู้บริหาร</h1>
+      <p id="pageSub" class="text-psru-textLight text-xs hidden sm:block">สรุปการเข้าร่วมกิจกรรมของทีมบริหารทุกสัปดาห์</p>
+    </div>
+    <button onclick="toggleDark()" title="สลับโหมดมืด" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-600 grid place-items-center text-psru-textLight hover:text-psru-gold">
+      <i id="darkIcon" class="fa-solid fa-moon"></i>
+    </button>
+  </header>
+
+  <main class="flex-1 p-4 sm:p-6 max-w-[1400px] w-full mx-auto">
+
+    <!-- ============ OVERVIEW ============ -->
+    <section id="view-overview" class="view active space-y-6">
+      <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card rounded-2xl p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="font-bold text-psru-navy dark:text-white">แนวโน้มอัตราการเข้าร่วมรายสัปดาห์</h3>
+            <span class="text-xs text-psru-textLight">% ของผู้บริหารที่เข้าร่วม</span>
+          </div>
+          <div class="h-64"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="card rounded-2xl p-5">
+          <h3 class="font-bold text-psru-navy dark:text-white mb-1">สัดส่วนสถานะรวม</h3>
+          <p class="text-xs text-psru-textLight mb-2">ทุกกิจกรรมรวมกัน</p>
+          <div class="h-56"><canvas id="statusChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div class="card rounded-2xl p-5 lg:col-span-3">
+          <h3 class="font-bold text-psru-navy dark:text-white mb-3">อันดับการเข้าร่วมของผู้บริหาร</h3>
+          <div class="h-80"><canvas id="rankChart"></canvas></div>
+        </div>
+        <div class="card rounded-2xl p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-psru-navy dark:text-white">ไฮไลต์</h3>
+            <i class="fa-solid fa-lightbulb text-psru-gold"></i>
+          </div>
+          <div id="insights" class="space-y-3 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MATRIX ============ -->
+    <section id="view-matrix" class="view space-y-4">
+      <div class="card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-psru-navy dark:text-white">ตารางสถานะการเข้าร่วม (ผู้บริหาร × กิจกรรม)</h3>
+            <p class="text-xs text-psru-textLight">มองเห็นภาพรวมทั้งหมดในหน้าจอเดียว · คลิกช่องเพื่อดูรายละเอียด</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span>เข้าร่วม</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span>ไม่เข้าร่วม</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-300 dark:bg-slate-600"></span>ไม่ระบุ</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto"><div id="matrix"></div></div>
+      </div>
+    </section>
+
+    <!-- ============ WEEKLY ============ -->
+    <section id="view-weekly" class="view space-y-4">
+      <div class="flex flex-wrap items-center gap-2" id="weekTabs"></div>
+      <div id="weekHead" class="card rounded-2xl p-5"></div>
+      <div id="weekActivities" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ============ PEOPLE ============ -->
+    <section id="view-people" class="view space-y-4">
+      <div class="card rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-slate-100"><h3 class="font-bold text-psru-navy dark:text-white">อันดับการเข้าร่วมรายบุคคล</h3>
+          <p class="text-xs text-psru-textLight">คลิกชื่อเพื่อดูประวัติการเข้าร่วมรายกิจกรรม</p></div>
+        <div id="peopleList"></div>
+      </div>
+    </section>
+
+    <!-- ============ SURVEY BUILDER ============ -->
+    <section id="view-builder" class="view space-y-4">
+      <!-- form setup -->
+      <div class="card rounded-2xl p-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="flex-1 min-w-[240px]">
+            <h3 class="font-bold text-psru-navy dark:text-white mb-1">โครงสร้างแบบสำรวจการเข้าร่วมกิจกรรม</h3>
+            <p class="text-xs text-psru-textLight mb-3">กรอกฟอร์มเอง หรือกด <b>“สร้างฟอร์มอัตโนมัติ”</b> เพื่อเติมรายชื่อผู้บริหารทั้ง 10 ท่านให้พร้อมติ๊กทันที</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+              <div>
+                <label class="block text-xs font-semibold text-psru-textDark dark:text-slate-200 mb-1">ช่วงสัปดาห์ / หัวข้อสำรวจ</label>
+                <input id="bLabel" type="text" placeholder="เช่น 6–12 ก.ค. 69" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-psru-gold">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-psru-textDark dark:text-slate-200 mb-1">กำหนดปิดรับคำตอบ (deadline)</label>
+                <input id="bDeadline" type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-psru-gold">
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-end gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-psru-textDark dark:text-slate-200 mb-1">จำนวนกิจกรรม</label>
+              <input id="bCount" type="number" min="1" max="20" value="3" class="w-24 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-psru-gold">
+            </div>
+            <button onclick="builderAuto()" class="px-4 py-2 rounded-xl gradient-navy text-white text-sm font-semibold hover:opacity-90"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>สร้างฟอร์มอัตโนมัติ</button>
+            <button onclick="builderAddActivity()" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-sm font-semibold text-psru-textDark dark:text-slate-200 hover:border-psru-gold"><i class="fa-solid fa-plus mr-1.5"></i>เพิ่มกิจกรรม</button>
+            <label class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-sm font-semibold text-psru-textDark dark:text-slate-200 hover:border-psru-gold cursor-pointer"><i class="fa-solid fa-file-import mr-1.5"></i>นำเข้า Excel/CSV<input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="builderImportFile(event)"></label>
+          </div>
+        </div>
+        <!-- online backend config -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-cloud mr-1 text-psru-royal"></i>โหมดออนไลน์ (ผู้บริหารกดส่งแล้วเข้าระบบทันที):</span>
+          <input id="bApi" type="url" placeholder="วาง Backend URL เช่น https://psru-docintel-api.xxx.workers.dev" class="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-psru-gold">
+          <button onclick="saveApi()" class="px-3 py-2 rounded-xl bg-psru-navy text-white text-xs font-semibold">บันทึก URL</button>
+          <span id="apiState" class="text-xs"></span>
+        </div>
+      </div>
+
+      <!-- activities -->
+      <div id="bActivities" class="space-y-4"></div>
+
+      <!-- empty hint -->
+      <div id="bEmpty" class="card rounded-2xl p-10 text-center text-psru-textLight">
+        <i class="fa-solid fa-clipboard-list text-4xl mb-3 text-slate-300 dark:text-slate-600"></i>
+        <p>ยังไม่มีกิจกรรม — กด <b>“สร้างฟอร์มอัตโนมัติ”</b> หรือ <b>“เพิ่มกิจกรรม”</b> เพื่อเริ่มต้น</p>
+      </div>
+
+      <!-- actions -->
+      <div id="bActions" class="card rounded-2xl p-4 flex flex-wrap items-center gap-2 hidden">
+        <button onclick="builderSave()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"><i class="fa-solid fa-floppy-disk mr-1.5"></i>บันทึกเข้าแดชบอร์ด</button>
+        <button onclick="builderPrint()" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-sm font-semibold text-psru-textDark dark:text-slate-200 hover:border-psru-gold"><i class="fa-solid fa-print mr-1.5"></i>พิมพ์แบบฟอร์ม</button>
+        <button onclick="builderExportJSON()" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-sm font-semibold text-psru-textDark dark:text-slate-200 hover:border-psru-gold"><i class="fa-solid fa-file-code mr-1.5"></i>ส่งออก JSON</button>
+        <button onclick="builderExportCSV()" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-sm font-semibold text-psru-textDark dark:text-slate-200 hover:border-psru-gold"><i class="fa-solid fa-file-csv mr-1.5"></i>ส่งออก CSV</button>
+        <button onclick="builderClear()" class="px-4 py-2 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 ml-auto"><i class="fa-solid fa-trash-can mr-1.5"></i>ล้างฟอร์ม</button>
+      </div>
+
+      <!-- saved surveys -->
+      <div class="card rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div><h3 class="font-bold text-psru-navy dark:text-white">แบบสำรวจที่บันทึกไว้</h3>
+          <p class="text-xs text-psru-textLight">บันทึกในเบราว์เซอร์นี้ และแสดงผลรวมในทุกหน้าของแดชบอร์ด</p></div>
+        </div>
+        <div id="bSavedList"></div>
+      </div>
+    </section>
+
+    <!-- ============ HELP ============ -->
+    <section id="view-help" class="view space-y-6">
+      <div id="helpStatus"></div>
+
+      <div class="card rounded-2xl p-5">
+        <h3 class="font-bold text-psru-navy dark:text-white mb-1"><i class="fa-solid fa-route mr-2 text-psru-gold"></i>คู่มือการใช้งาน (SOP) — ขั้นตอนสร้างแบบสำรวจ</h3>
+        <p class="text-xs text-psru-textLight mb-5">ทำตามลำดับ 1 → 6 เพื่อสร้างแบบสำรวจและติดตามผลแบบครบวงจร</p>
+        <div class="space-y-0">
+          <div class="flex gap-4 pb-4">
+            <div class="w-9 h-9 rounded-full gradient-navy text-white grid place-items-center font-bold shrink-0">1</div>
+            <div class="flex-1 pb-4 border-b border-slate-100 dark:border-slate-700">
+              <div class="font-semibold text-psru-textDark dark:text-slate-200">สร้างแบบสำรวจ</div>
+              <div class="text-sm text-psru-textLight mt-0.5">ไปที่เมนู <b>“สร้างแบบสำรวจ”</b> กรอกช่วงสัปดาห์/หัวข้อ ตั้งกำหนดปิดรับ (ถ้าต้องการ) แล้วกด <b>“สร้างฟอร์มอัตโนมัติ”</b> เพื่อเติมรายชื่อผู้บริหารทั้ง 10 ท่านให้พร้อมติ๊ก หรือกด “เพิ่มกิจกรรม” เพื่อกรอกเอง</div>
+            </div>
+          </div>
+          <div class="flex gap-4 pt-4 pb-4">
+            <div class="w-9 h-9 rounded-full gradient-navy text-white grid place-items-center font-bold shrink-0">2</div>
+            <div class="flex-1 pb-4 border-b border-slate-100 dark:border-slate-700">
+              <div class="font-semibold text-psru-textDark dark:text-slate-200">บันทึกเข้าแดชบอร์ด</div>
+              <div class="text-sm text-psru-textLight mt-0.5">กดปุ่ม <b>“บันทึกเข้าแดชบอร์ด”</b> — แบบสำรวจจะถูกบันทึกและปรากฏในรายการ “แบบสำรวจที่บันทึกไว้” ด้านล่าง</div>
+            </div>
+          </div>
+          <div class="flex gap-4 pt-4 pb-4">
+            <div class="w-9 h-9 rounded-full gradient-navy text-white grid place-items-center font-bold shrink-0">3</div>
+            <div class="flex-1 pb-4 border-b border-slate-100 dark:border-slate-700">
+              <div class="font-semibold text-psru-textDark dark:text-slate-200">สร้างลิงก์และส่งให้ผู้บริหาร</div>
+              <div class="text-sm text-psru-textLight mt-0.5">กดปุ่ม <b>“ลิงก์ให้ตอบ”</b> ในรายการที่บันทึกไว้ แล้วกด “คัดลอกลิงก์” หรือ “ส่งเข้า LINE (เลือกกลุ่ม/แชท)” เพื่อส่งเข้ากลุ่มไลน์ผู้บริหาร</div>
+            </div>
+          </div>
+          <div class="flex gap-4 pt-4 pb-4">
+            <div class="w-9 h-9 rounded-full gradient-navy text-white grid place-items-center font-bold shrink-0">4</div>
+            <div class="flex-1 pb-4 border-b border-slate-100 dark:border-slate-700">
+              <div class="font-semibold text-psru-textDark dark:text-slate-200">ผู้บริหารตอบแบบสำรวจ</div>
+              <div class="text-sm text-psru-textLight mt-0.5">ผู้บริหารเปิดลิงก์บนมือถือหรือคอมพิวเตอร์ เลือกชื่อของตนเอง ติ๊ก เข้าร่วม/ไม่เข้าร่วม ทีละกิจกรรม แล้วกด <b>“ส่งคำตอบ”</b> — ระบบบันทึกทันที ไม่ต้องส่งอะไรกลับ</div>
+            </div>
+          </div>
+          <div class="flex gap-4 pt-4 pb-4">
+            <div class="w-9 h-9 rounded-full gradient-navy text-white grid place-items-center font-bold shrink-0">5</div>
+            <div class="flex-1 pb-4 border-b border-slate-100 dark:border-slate-700">
+              <div class="font-semibold text-psru-textDark dark:text-slate-200">ติดตามผล</div>
+              <div class="text-sm text-psru-textLight mt-0.5">กด <b>“ดูผลสด”</b> ในหน้าต่างลิงก์ให้ตอบ เพื่อดูผลทันทีแบบเรียลไทม์ หรือกลับมาที่แดชบอร์ด กด <b>“นำเข้าคำตอบ → ดึงคำตอบจากระบบ”</b> เพื่อรวมผลเข้ากราฟ/ตาราง/KPI ของแดชบอร์ดหลัก</div>
+            </div>
+          </div>
+          <div class="flex gap-4 pt-4">
+            <div class="w-9 h-9 rounded-full gradient-navy text-white grid place-items-center font-bold shrink-0">6</div>
+            <div class="flex-1">
+              <div class="font-semibold text-psru-textDark dark:text-slate-200">วิเคราะห์ภาพรวม</div>
+              <div class="text-sm text-psru-textLight mt-0.5">ดูสรุปผลได้ที่เมนู “ภาพรวมผู้บริหาร” (KPI/แนวโน้ม), “ตารางสถานะรวม” (ฮีตแมป), “รายสัปดาห์” (รายละเอียดรายกิจกรรม) และ “รายบุคคล & อันดับ” (จัดอันดับการเข้าร่วม)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-5">
+        <h3 class="font-bold text-psru-navy dark:text-white mb-1"><i class="fa-solid fa-life-ring mr-2 text-psru-gold"></i>คำแนะนำการแก้ไขเบื้องต้น</h3>
+        <p class="text-xs text-psru-textLight mb-4">ปัญหาที่พบบ่อยและวิธีแก้ไขด้วยตนเอง</p>
+        <div class="space-y-3">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40">
+            <div class="font-semibold text-sm text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-circle-exclamation text-amber-500 mr-1.5"></i>ขึ้นข้อความ “เผยแพร่ขึ้นระบบไม่สำเร็จ — จะใช้โหมดรหัสคำตอบแทน”</div>
+            <div class="text-sm text-psru-textLight mt-1">ระบบเชื่อมต่อ Backend ไม่สำเร็จชั่วคราว ให้ตรวจสอบอินเทอร์เน็ต แล้วกด “ลิงก์ให้ตอบ” ใหม่อีกครั้ง หรือดูสถานะระบบด้านบนของหน้านี้ว่าขึ้น “พร้อมใช้งาน” หรือไม่</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40">
+            <div class="font-semibold text-sm text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-link text-psru-royal mr-1.5"></i>ลิงก์ให้ตอบยาวมากผิดปกติ</div>
+            <div class="text-sm text-psru-textLight mt-1">เกิดขึ้นเมื่อระบบอยู่ในโหมดออฟไลน์ (ไม่ได้เชื่อมต่อ Backend) ลิงก์จะฝังข้อมูลทั้งหมดไว้จึงยาวกว่าปกติ — ถ้าสถานะระบบด้านบนขึ้น “พร้อมใช้งาน” ลิงก์ใหม่จะสั้นลงอัตโนมัติ</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40">
+            <div class="font-semibold text-sm text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-lock text-rose-500 mr-1.5"></i>ผู้ตอบเจอหน้า “ปิดรับคำตอบแล้ว”</div>
+            <div class="text-sm text-psru-textLight mt-1">เลยกำหนดปิดรับ (deadline) ที่ตั้งไว้แล้ว หากต้องการรับคำตอบต่อ ให้สร้างแบบสำรวจใหม่และตั้งกำหนดปิดใหม่</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40">
+            <div class="font-semibold text-sm text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-chart-simple text-emerald-500 mr-1.5"></i>ผู้บริหารตอบแล้ว แต่ยอดในแดชบอร์ดไม่ขยับ</div>
+            <div class="text-sm text-psru-textLight mt-1">ผลตอบจะยังไม่เข้าแดชบอร์ดหลักอัตโนมัติ ต้องกด “นำเข้าคำตอบ → ดึงคำตอบจากระบบ” ในรายการแบบสำรวจนั้นก่อน หรือกด “ดูผลสด” เพื่อเช็คแบบเรียลไทม์ได้ทันที</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40">
+            <div class="font-semibold text-sm text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-chart-pie text-psru-royal mr-1.5"></i>กราฟไม่แสดงผล / ไอคอนหายไป</div>
+            <div class="text-sm text-psru-textLight mt-1">เกิดจากอินเทอร์เน็ตช้าหรือขัดข้องชั่วคราว (กราฟและไอคอนโหลดจากอินเทอร์เน็ต) ข้อมูลหลัก ตาราง และปุ่มต่าง ๆ ยังใช้งานได้ตามปกติ ลองรีเฟรชหน้าอีกครั้ง</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40">
+            <div class="font-semibold text-sm text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-file-import text-psru-royal mr-1.5"></i>นำเข้า Excel/CSV ไม่สำเร็จ</div>
+            <div class="text-sm text-psru-textLight mt-1">ตรวจสอบว่าไฟล์มีคอลัมน์ “กิจกรรม” และ “สถานะ” ตรงตามรูปแบบไฟล์ที่ส่งออกจากระบบ (ปุ่ม “ส่งออก CSV”) — แนะนำให้ลองส่งออกไฟล์ตัวอย่างจากระบบก่อน แล้วแก้ไขต่อจากไฟล์นั้น</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-5 text-center text-sm text-psru-textLight">
+        <i class="fa-solid fa-headset mr-1.5"></i>หากแก้ไขเบื้องต้นแล้วยังไม่หาย ติดต่อผู้ดูแลระบบ: กองวิเทศสัมพันธ์ มหาวิทยาลัยราชภัฏพิบูลสงคราม
+      </div>
+    </section>
+
+  </main>
+  <footer class="no-print text-center text-xs text-psru-textLight py-5 px-6">
+    ข้อมูลจากแบบสำรวจผู้บริหารเข้าร่วมกิจกรรมประจำสัปดาห์ · จัดทำโดยกองวิเทศสัมพันธ์ มหาวิทยาลัยราชภัฏพิบูลสงคราม
+  </footer>
+</div>
+
+<!-- ===================== MODAL ===================== -->
+<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50" onclick="if(event.target===this)closeModal()">
+  <div class="card rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl">
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ===================== RESPOND SCREEN (เปิดจากลิงก์ตอบ) ===================== -->
+<div id="respondScreen" class="fixed inset-0 z-[90] bg-psru-bgLight overflow-y-auto hidden"></div>
+
+<script id="data" type="application/json">[{"id":0,"label":"11–17 พ.ค. 69","sheet":"11-21 พ.ค 69","activities":[{"id":"0-0","title":"รองอธิการบดี/ผช.อธิการบดี : ประชุมเชิงปฏิบัติการ (ยกร่าง) ตัวชี้วัดค่าเป้าหมายของแผนปฏิบัติราชการ","when":"วันอังคาร, 12 พฤษภาคม⋅1:00 – 4:30pm","where":"ห้องประชุมชั้น 2 สทด.","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"absent"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"pending"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"pending"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]},{"id":"0-1","title":"อธิการบดี/5 รอง : ประชุม กบม.","when":"วันศุกร์, 15 พฤษภาคม⋅9:00am – 12:00pm","where":"ท.410","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"absent"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"}]},{"id":"0-2","title":"อธิการบดี/ทีมบริหาร : บันทึกเทปถวายพระพรชัยมงคล สมเด็จพระนางเจ้าฯ พระบรมราชินี","when":"วันพฤหัสบดี, 21 พฤษภาคม⋅2:00 – 2:30pm","where":"ห้องแสดงส่วนบริหารกิจการโทรทัศน์ ภาคเหนือ จ.พิษณุโลก","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]}]},{"id":1,"label":"18–24 พ.ค. 69","sheet":"18-24 พ.ค 69","activities":[{"id":"1-0","title":"ทีมบริหาร : พิธีบวงสรวง เจริญพระพุทธมนต์และร่วมกวนข้าวทิพย์มหามงคล","when":"วันอังคาร, 19 พฤษภาคม10.00 am – 4:30pm วัดหลวงพ่อโต","where":"","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"absent"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"absent"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"absent"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]},{"id":"1-1","title":"ทีมบริหาร : เข้าร่วมพิธีเจริญพระพุทธมนต์ ทำบุญตักบาตรและถวายข้าวทิพย์","when":"วันพุธ, 20 พฤษภาคม⋅7:30am – 3:30pm วัดหลวงพ่อโต","where":"","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"absent"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"absent"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"absent"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"pending"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"absent"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"absent"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]},{"id":"1-2","title":"อธิการบดี/ทีมบริหาร : บันทึกเทปถวายพระพรชัยมงคล สมเด็จพระนางเจ้าฯ พระบรมราชินี","when":"วันพฤหัสบดี, 21 พฤษภาคม⋅2:00 – 2:30pm","where":"ห้องแสดงส่วนบริหารกิจการโทรทัศน์ ภาคเหนือ จ.พิษณุโลก","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]},{"id":"1-3","title":"อธิการบดี/ทีมบริหาร : คณะกรรมการติดตามตรวจสอบมหาวิทยาลัย (สัมภาษณ์ผู้บริหาร)","when":"วันศุกร์, 22 พฤษภาคม⋅1:30 – 3:00pm ท.410","where":"","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]},{"id":"1-4","title":"อธิการบดี/ทีมบริหาร : ประชุมสภามหาวิทยาลัย (5/2569)","when":"วันเสาร์, 23 พฤษภาคม⋅9:00am – 12:00pm ห้องประชุม Conference Room 3 ชั้น 3 คณะ มนุษยศาสตร์และสังคมศาสตร์","where":"","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"attend"}]}]},{"id":2,"label":"30 พ.ค.–7 มิ.ย. 69","sheet":"30 พค.-7 มิ.ย","activities":[{"id":"2-0","title":"อธิการบดี/ทีมบริหาร : พิธีเจริญพระพุทธมนต์และพิธีกวนข้าวทิพย์","when":"วันเสาร์, 30 พฤษภาคม เวลา 10:00am – 12:00pm","where":"วัดแสงดาว","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"absent"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"absent"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"absent"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]},{"id":"2-1","title":"ทีมบริหาร : ร่วมพิธีเจริญพระพุทธมนต์ ทำบุญตักบาตรและถวายข้าวทิพย์","when":"วันอาทิตย์, 31 พฤษภาคม เวลา 8:00 – 10:00am","where":"วัดแสงดาว","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"absent"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"absent"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"absent"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"absent"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"attend"}]},{"id":"2-2","title":"อธิการบดี/ทีมบริหาร : เข้าร่วมกิจกรรม PSRU Next Gen Engagement","when":"วันพฤหัสบดี, 4 มิถุนายน เวลา 9:45 – 10:45am","where":"หอประชุมศรีวชิรโชติ","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"absent"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"attend"}]},{"id":"2-3","title":"อธิการบดี/ทีมบริหาร : เปิดศูนย์การเรียนรู้สวนป่าพันธุ์ไม้หายาก","when":"วันเสาร์, 6 มิถุนายน เวลา 9:00 – 10:30am","where":"สวนป่าพันธุ์ไม้หายาก","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"absent"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"absent"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]}]},{"id":3,"label":"8–14 มิ.ย. 69","sheet":"8-14 มิ.ย 69","activities":[{"id":"3-0","title":"อธิการบดี/ทีมบริหาร : ประชุม pre school","when":"วันพุธ, 10 มิถุนายน เวลา 9:00am – 12:00pm","where":"ห้องประชุมพิบูล 216 (800 ที่นั่ง) อาคารพิบูลวิชญ์","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"pending"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"pending"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"attend"}]},{"id":"3-1","title":"อธิการบดี/ทีมบริหาร : ปฐมนิเทศนักศึกษา","when":"วันศุกร์, 12 มิถุนายน เวลา 8:30am – 3:00pm","where":"หอประชุมศรีวชิรโชติ","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"pending"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"attend"}]},{"id":"3-2","title":"อธิการบดี/ทีมบริหาร : อธิการบดี/ทีมบริหาร : โครงการ Up skill พัฒนาทักษะชีวิตนักศึกษาหอพักด้วยกระบวนการวิศวกรสังคม","when":"วันเสาร์, 13 มิถุนายน เวลา 8:40 น. และ 14.00 น.","where":"Pibul 302","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"pending"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"pending"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"pending"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"pending"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"pending"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"pending"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"pending"}]},{"id":"3-3","title":"อธิการบดี/ทีมบริหาร : เปิดศูนย์การเรียนรู้สวนป่าพันธุ์ไม้หายาก","when":"วันเสาร์, 6 มิถุนายน เวลา 9:00 – 10:30am","where":"สวนป่าพันธุ์ไม้หายาก","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"absent"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"absent"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]}]},{"id":4,"label":"21–28 มิ.ย. 69","sheet":"21-28 มิ.ย 69","activities":[{"id":"4-0","title":"อธิการบดี/ทีมบริหาร : ร่วมพิธีบำเพ็ญกุศลสวดพระอภิธรรม เพื่ออุทิศถวายพระกุศลแด่สมเด็จพระเจ้าลูกเธอ เจ้าฟ้าพัชรกิติยาภา นเรนทิราเทพวดี กรมหลวงราชสาริณีสิริพัชร มหาวัชรราชธิดา","when":"วันอาทิตย์, 21 มิถุนายน เวลา 18.00 - 20.00 น.","where":"","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"absent"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"absent"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"attend"}]},{"id":"4-1","title":"อธิการบดี/ทีมบริหาร : เข้าร่วมพิธีเปิดการประกวดทุเรียน ของดีเมืองพิษณุโลก ครั้งที่ ๓","when":"วันศุกร์, 26 มิถุนายน เวลา 15.00 - 16.00 น.","where":"","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"absent"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"attend"}]},{"id":"4-2","title":"อธิการบดี/ทีมบริหาร : เข้าร่วมงานรอยยิ้มริมท่า ย่านท่ามะปราง และมอบรางวัลภูมิภัฏ (Mou 11 รร.)","when":"วันศุกร์, 26 มิถุนายน เวลา 18.30 -19.30 น.","where":"","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"pending"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"pending"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"attend"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"attend"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"pending"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"absent"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]},{"id":"4-3","title":"อธิการบดี/ทีมบริหาร : เปิดศูนย์การเรียนรู้สวนป่าพันธุ์ไม้หายาก","when":"วันเสาร์, 6 มิถุนายน เวลา 9:00 – 10:30am","where":"สวนป่าพันธุ์ไม้หายาก","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"absent"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"absent"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]}]},{"id":5,"label":"3–5 ก.ค. 69","sheet":"งานเลี้ยง กพ. 3-5 ก.ค 69","activities":[{"id":"5-0","title":"ผู้บริหารร่วมงานเลี้ยงรับรองทีม กพ.","when":"ช่วงเย็น วันที่ 3 ก.ค. 2569","where":"ร้านเจ๊โชค","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"pending"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"pending"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"absent"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"pending"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"absent"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"pending"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"pending"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"pending"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"pending"}]},{"id":"5-1","title":"ผู้บริหารร่วมงานเลี้ยงรับรองทีม กพ.","when":"ช่วงเย็น วันที่ 4 ก.ค. 2569","where":"ช่อมาลี","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"pending"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"pending"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"absent"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"pending"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"pending"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"pending"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"pending"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"pending"}]},{"id":"5-2","title":"ผู้บริหารร่วมงานเลี้ยงรับรองทีม กพ.","when":"ช่วงเย็น วันที่ 5 ก.ค. 2569","where":"องปางอุบล รร.วังจันทร์ริเวอร์วิว","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"pending"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"pending"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"absent"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"pending"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"absent"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"pending"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"pending"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"pending"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"pending"}]},{"id":"5-3","title":"อธิการบดี/ทีมบริหาร : เปิดศูนย์การเรียนรู้สวนป่าพันธุ์ไม้หายาก","when":"วันเสาร์, 6 มิถุนายน เวลา 9:00 – 10:30am","where":"สวนป่าพันธุ์ไม้หายาก","attendees":[{"no":1,"name":"ผศ.ดร.ชุมพล เสมาขันธ์","position":"อธิการบดี","status":"attend"},{"no":2,"name":"ผศ.ดร.พิทักษ์ อยู่มี","position":"รองอธิการบดีฝ่ายบริหาร","status":"attend"},{"no":3,"name":"รศ.ดร.โชติ บดีรัฐ","position":"รองอธิการบดีฝ่ายแผนและยุทธศาสตร์","status":"attend"},{"no":4,"name":"รศ.ดร.สนิท ปิ่นสกุล","position":"รองอธิการบดีฝ่ายพัฒนาบัณฑิต","status":"absent"},{"no":5,"name":"ศ.ดร.คงศักดิ์ ศรีแก้ว","position":"รองอธิการบดีฝ่ายนวัตกรรมและผู้ประกอบการ","status":"attend"},{"no":6,"name":"ผศ.ดร.บัญชา ศรีสมบัติ","position":"รองอธิการบดีฝ่ายโครงสร้างพื้นฐานและสารสนเทศ","status":"attend"},{"no":7,"name":"ผศ.ว่าที่ ร.ต.ดร.บัญชา สำรวยรื่น","position":"ผู้ช่วยอธิการบดีฝ่ายกิจการนักศึกษา และวิเทศสัมพันธ์","status":"absent"},{"no":8,"name":"ผศ.ดร.ชาติชาย จันทร์ประทีป","position":"ผู้ช่วยอธิการบดีฝ่ายพัฒนาอาคารสถานที่","status":"attend"},{"no":9,"name":"รศ.ดร.ประสิทธิชัย นรากรณ์","position":"ผู้ช่วยอธิการบดีฝ่ายบริหารสินทรัพย์และการลงทุน","status":"attend"},{"no":10,"name":"ผศ. ดร.ปิยวรรณ ศุภวิทิตพัฒนา","position":"ผู้ช่วยอธิการบดีฝ่ายมาตรฐานวิชาการ","status":"absent"}]}]}]</script>
+<script>
+/* ============================ DATA & ANALYTICS ============================ */
+const ST = { attend:{c:'#10b981',label:'เข้าร่วม',cls:'bg-emerald-500'},
+             absent:{c:'#f43f5e',label:'ไม่เข้าร่วม',cls:'bg-rose-500'},
+             pending:{c:'#cbd5e1',label:'ไม่ระบุ',cls:'bg-slate-300 dark:bg-slate-600'} };
+
+// base data from the embedded survey + user-created surveys (saved in this browser)
+const BASE_WEEKS = JSON.parse(document.getElementById('data').textContent);
+const CUSTOM_KEY = 'ep-custom-weeks';
+function loadCustom(){ try{ return JSON.parse(localStorage.getItem(CUSTOM_KEY)||'[]'); }catch(e){ return []; } }
+function saveCustom(arr){ localStorage.setItem(CUSTOM_KEY, JSON.stringify(arr)); }
+let CUSTOM = loadCustom();
+
+// online backend (Cloudflare Worker) — ฝัง URL เริ่มต้นไว้ในไฟล์ ใช้งานได้ทันทีจากทุกเครื่อง/เบราว์เซอร์
+// (เปลี่ยน Backend URL ในหน้า "สร้างแบบสำรวจ" ได้ถ้าต้องการชี้ไปที่อื่น หรือปิดโหมดออนไลน์โดยล้างช่องว่างแล้วบันทึก)
+const DEFAULT_API_BASE = 'https://psru-docintel-api.psru.workers.dev';
+let API_BASE = (localStorage.getItem('ep-api') ?? DEFAULT_API_BASE).replace(/\/+$/,'');
+function setApiBase(v){ API_BASE=(v||'').trim().replace(/\/+$/,''); localStorage.setItem('ep-api',API_BASE); }
+async function apiPublishSurvey(w){
+  if(!API_BASE) return false;
+  const body={ label:w.label, deadline:w.deadline||null,
+    activities:w.activities.map(a=>({title:a.title,when:a.when,where:a.where})) };
+  const r=await fetch(`${API_BASE}/api/surveys/${encodeURIComponent(w.sid)}`,{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('publish failed '+r.status);
+  return true;
+}
+
+// stable executive roster (10 ท่าน) captured from the original survey — used to auto-fill new forms
+const DEFAULT_ROSTER = (function(){
+  const seen={}; const list=[];
+  BASE_WEEKS.forEach(w=>w.activities.forEach(a=>a.attendees.forEach(p=>{
+    if(!seen[p.no]){ seen[p.no]=1; list.push({no:p.no,name:p.name,position:p.position}); }
+  })));
+  return list.sort((a,b)=>a.no-b.no);
+})();
+
+let WEEKS, PEOPLE, ROSTER, ALL_ACTS, totalActs, overallStatus, overallTotal, avgRate;
+function actStat(a){ const s={attend:0,absent:0,pending:0}; a.attendees.forEach(p=>s[p.status]++); s.total=a.attendees.length; s.rate=s.total?Math.round(s.attend/s.total*100):0; return s; }
+
+function rebuildWeeks(){
+  // merge base + custom, then reindex ids so showActivity()/matrix stay consistent
+  WEEKS = BASE_WEEKS.concat(CUSTOM).map(w=>({...w}));
+  WEEKS.forEach((w,wi)=>{ w.id=wi; w.activities=w.activities.map((a,ai)=>({...a,id:wi+'-'+ai})); });
+}
+function computeAggregates(){
+  PEOPLE = {};
+  WEEKS.forEach(w => w.activities.forEach(a => a.attendees.forEach(p => {
+    const k = p.no;
+    if(!PEOPLE[k]) PEOPLE[k] = {no:p.no, name:p.name, position:p.position, attend:0, absent:0, pending:0, total:0};
+    PEOPLE[k][p.status]++; PEOPLE[k].total++;
+  })));
+  ROSTER = Object.values(PEOPLE).sort((a,b)=>a.no-b.no);
+  ROSTER.forEach(p => p.rate = p.total ? Math.round(p.attend/p.total*100) : 0);
+  ALL_ACTS = WEEKS.flatMap(w => w.activities.map(a => ({...a, week:w.label, weekId:w.id})));
+  totalActs = ALL_ACTS.length;
+  overallStatus = {attend:0,absent:0,pending:0};
+  ALL_ACTS.forEach(a=>a.attendees.forEach(p=>overallStatus[p.status]++));
+  overallTotal = overallStatus.attend+overallStatus.absent+overallStatus.pending;
+  avgRate = overallTotal ? Math.round(overallStatus.attend/overallTotal*100) : 0;
+}
+rebuildWeeks(); computeAggregates();
+
+function rerenderAll(){
+  rebuildWeeks(); computeAggregates();
+  renderKPI(); renderInsights(); renderMatrix(); renderWeekTabs();
+  if(curWeek>=WEEKS.length) curWeek=WEEKS.length-1;
+  if(curWeek<0) curWeek=0;
+  renderWeek(); renderPeople(); renderBuilderSaved();
+  if(typeof Chart!=='undefined') renderCharts();
+}
+
+/* ============================ NAV ============================ */
+const TITLES = {
+  overview:['ภาพรวมผู้บริหาร','สรุปการเข้าร่วมกิจกรรมของทีมบริหารทุกสัปดาห์'],
+  matrix:['ตารางสถานะรวม','ผู้บริหารทุกคน เทียบกับทุกกิจกรรมในมุมมองเดียว'],
+  weekly:['รายสัปดาห์','เลือกสัปดาห์เพื่อดูรายละเอียดกิจกรรมและผู้เข้าร่วม'],
+  people:['รายบุคคล & อันดับ','สถิติการเข้าร่วมของผู้บริหารแต่ละท่าน'],
+  builder:['สร้างแบบสำรวจ','สร้างแบบสำรวจการเข้าร่วมกิจกรรมใหม่ พร้อมเติมรายชื่อผู้บริหารอัตโนมัติ'],
+  help:['ช่วยเหลือ & คู่มือ','สถานะระบบ คำแนะนำเบื้องต้น และขั้นตอนการสร้างแบบสำรวจ']
+};
+function nav(v){
+  document.querySelectorAll('.nav-item[data-nav]').forEach(n=>n.classList.toggle('active',n.dataset.nav===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.getElementById('pageTitle').textContent = TITLES[v][0];
+  document.getElementById('pageSub').textContent = TITLES[v][1];
+  if(window.innerWidth<1024) toggleSidebar(true);
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('.nav-item[data-nav]').forEach(n=>{
+  n.addEventListener('click',()=>nav(n.dataset.nav));
+  n.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); nav(n.dataset.nav); } });
+});
+function toggleSidebar(forceClose){
+  const sb=document.getElementById('sidebar'), bd=document.getElementById('backdrop');
+  const open = !sb.classList.contains('-translate-x-full');
+  if(forceClose||open){ sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
+  else{ sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+}
+function toggleDark(){
+  document.documentElement.classList.toggle('dark');
+  const d=document.documentElement.classList.contains('dark');
+  document.getElementById('darkIcon').className = d?'fa-solid fa-sun':'fa-solid fa-moon';
+  localStorage.setItem('ep-dark',d?'1':'0');
+  setTimeout(renderCharts,50);
+}
+if(localStorage.getItem('ep-dark')==='1'){ document.documentElement.classList.add('dark'); }
+
+/* ============================ OVERVIEW ============================ */
+function shortName(n){ return n.replace(/\s+/g,' ').trim(); }
+function ring(pct,color){
+  const r=26,c=2*Math.PI*r,off=c*(1-pct/100);
+  return `<svg width="64" height="64" viewBox="0 0 64 64" class="shrink-0">
+    <circle cx="32" cy="32" r="${r}" fill="none" stroke="currentColor" class="text-slate-100 dark:text-slate-700" stroke-width="7"/>
+    <circle cx="32" cy="32" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 32 32)" class="kpi-ring"/>
+    <text x="32" y="37" text-anchor="middle" font-size="15" font-weight="700" fill="${color}">${pct}%</text></svg>`;
+}
+function renderKPI(){
+  const topP = [...ROSTER].sort((a,b)=>b.rate-a.rate)[0];
+  const cards = [
+    {ic:'fa-calendar-week',c:'text-psru-royal',bg:'bg-blue-50 dark:bg-blue-500/10',v:WEEKS.length,l:'สัปดาห์ที่สำรวจ',s:`${totalActs} กิจกรรม`},
+    {ic:'fa-user-check',c:'text-emerald-600',bg:'bg-emerald-50 dark:bg-emerald-500/10',v:overallStatus.attend,l:'รายการเข้าร่วม',s:`จาก ${overallTotal} รายการ`},
+    {ring:avgRate,l:'อัตราเข้าร่วมเฉลี่ย',s:'ทุกกิจกรรม'},
+    {ic:'fa-crown',c:'text-psru-gold',bg:'bg-amber-50 dark:bg-amber-500/10',v:topP.rate+'%',l:'เข้าร่วมสูงสุด',s:shortName(topP.name)},
+  ];
+  document.getElementById('kpiGrid').innerHTML = cards.map(k=>`
+    <div class="card rounded-2xl p-5 flex items-center gap-4">
+      ${k.ring!==undefined?ring(k.ring,'#002C6C'):`<div class="w-14 h-14 rounded-xl ${k.bg} grid place-items-center text-2xl ${k.c}"><i class="fa-solid ${k.ic}"></i></div>`}
+      <div class="min-w-0">
+        <div class="text-2xl font-extrabold text-psru-navy dark:text-white leading-none">${k.v??''}</div>
+        <div class="text-sm font-semibold text-psru-textDark dark:text-slate-200 mt-1">${k.l}</div>
+        <div class="text-xs text-psru-textLight truncate">${k.s}</div>
+      </div>
+    </div>`).join('');
+}
+function renderInsights(){
+  const ranked=[...ROSTER].sort((a,b)=>b.rate-a.rate);
+  const best=ranked[0], worst=ranked[ranked.length-1];
+  const weekRates=WEEKS.map(w=>{let at=0,t=0;w.activities.forEach(a=>a.attendees.forEach(p=>{t++;if(p.status==='attend')at++;}));return{l:w.label,r:t?Math.round(at/t*100):0};});
+  const bestW=[...weekRates].sort((a,b)=>b.r-a.r)[0], worstW=[...weekRates].sort((a,b)=>a.r-b.r)[0];
+  const topAct=[...ALL_ACTS].map(a=>({a,s:actStat(a)})).sort((x,y)=>y.s.rate-x.s.rate)[0];
+  const items=[
+    {ic:'fa-trophy',c:'text-amber-500',t:`<b>${shortName(best.name)}</b> เข้าร่วมสม่ำเสมอที่สุด (${best.rate}%)`},
+    {ic:'fa-arrow-trend-up',c:'text-emerald-500',t:`สัปดาห์ <b>${bestW.l}</b> มีอัตราเข้าร่วมสูงสุด (${bestW.r}%)`},
+    {ic:'fa-arrow-trend-down',c:'text-rose-500',t:`สัปดาห์ <b>${worstW.l}</b> ต่ำสุด (${worstW.r}%) — ควรติดตาม`},
+    {ic:'fa-star',c:'text-psru-royal',t:`กิจกรรมที่พร้อมเพรียงที่สุด: <b>${topAct.a.title.slice(0,42)}</b> (${topAct.s.rate}%)`},
+    {ic:'fa-user-clock',c:'text-slate-400',t:`<b>${shortName(worst.name)}</b> เข้าร่วมน้อยที่สุด (${worst.rate}%)`},
+  ];
+  document.getElementById('insights').innerHTML=items.map(i=>`
+    <div class="flex gap-3 items-start p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40">
+      <i class="fa-solid ${i.ic} ${i.c} mt-0.5"></i><span class="text-psru-textDark dark:text-slate-200 leading-snug">${i.t}</span>
+    </div>`).join('');
+}
+let charts={};
+function renderCharts(){
+  if(typeof Chart==='undefined'){ return; }
+  try{
+  Object.values(charts).forEach(c=>c&&c.destroy());
+  const dark=document.documentElement.classList.contains('dark');
+  const grid=dark?'#334155':'#eef2f7', tick=dark?'#94a3b8':'#64748b';
+  Chart.defaults.font.family="'Sarabun','Inter',sans-serif";
+  Chart.defaults.color=tick;
+
+  const weekRates=WEEKS.map(w=>{let at=0,t=0;w.activities.forEach(a=>a.attendees.forEach(p=>{t++;if(p.status==='attend')at++;}));return t?Math.round(at/t*100):0;});
+  charts.trend=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{labels:WEEKS.map(w=>w.label),datasets:[{data:weekRates,borderColor:'#002C6C',backgroundColor:'rgba(29,78,216,.12)',
+      fill:true,tension:.35,borderWidth:3,pointBackgroundColor:'#D4AF37',pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:5,pointHoverRadius:7}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'อัตราเข้าร่วม '+c.parsed.y+'%'}}},
+      scales:{y:{beginAtZero:true,max:100,grid:{color:grid},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}
+  });
+
+  charts.status=new Chart(document.getElementById('statusChart'),{
+    type:'doughnut',
+    data:{labels:['เข้าร่วม','ไม่เข้าร่วม','ไม่ระบุ'],datasets:[{data:[overallStatus.attend,overallStatus.absent,overallStatus.pending],
+      backgroundColor:['#10b981','#f43f5e','#cbd5e1'],borderWidth:dark?2:3,borderColor:dark?'#1e293b':'#fff'}]},
+    options:{maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{boxWidth:12,padding:14}}}}
+  });
+
+  const ranked=[...ROSTER].sort((a,b)=>b.rate-a.rate);
+  charts.rank=new Chart(document.getElementById('rankChart'),{
+    type:'bar',
+    data:{labels:ranked.map(p=>shortName(p.name)),datasets:[{data:ranked.map(p=>p.rate),
+      backgroundColor:ranked.map(p=>p.rate>=60?'#10b981':p.rate>=35?'#D4AF37':'#f43f5e'),borderRadius:6,barThickness:16}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>'เข้าร่วม '+c.parsed.x+'%'}}},
+      scales:{x:{beginAtZero:true,max:100,grid:{color:grid},ticks:{callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{size:11}}}}}
+  });
+  }catch(e){ console.warn('chart render skipped',e); }
+}
+
+/* ============================ MATRIX ============================ */
+function renderMatrix(){
+  const acts=ALL_ACTS;
+  let head=`<div class="sticky left-0 z-10 bg-white dark:bg-slate-800 p-2 text-xs font-bold text-psru-navy dark:text-white min-w-[180px]">ผู้บริหาร \\ กิจกรรม</div>`;
+  acts.forEach((a,i)=>{ head+=`<div title="${a.title.replace(/"/g,'')}" class="p-1 text-center text-[10px] text-psru-textLight leading-tight cursor-pointer hover:text-psru-gold" onclick="showActivity(${a.weekId},'${a.id}')"><div class="font-bold">${i+1}</div></div>`; });
+  let rows='';
+  ROSTER.forEach(p=>{
+    let cells=`<div class="sticky left-0 z-10 bg-white dark:bg-slate-800 p-2 text-xs font-medium text-psru-textDark dark:text-slate-200 min-w-[180px] border-t border-slate-100 truncate cursor-pointer hover:text-psru-gold" onclick="showPerson(${p.no})">${shortName(p.name)}<div class="text-[10px] text-psru-textLight font-normal">${p.rate}% · ${p.position.slice(0,22)}</div></div>`;
+    acts.forEach(a=>{ const pr=a.attendees.find(x=>x.no===p.no); const st=pr?pr.status:'pending';
+      cells+=`<div class="border-t border-l border-slate-100 dark:border-slate-700 p-0.5 grid place-items-center"><div class="cell w-6 h-6 rounded ${ST[st].cls} cursor-pointer" title="${ST[st].label} — ${a.title.replace(/"/g,'')}" onclick="showActivity(${a.weekId},'${a.id}')"></div></div>`;
+    });
+    rows+=cells;
+  });
+  // totals row
+  let tot=`<div class="sticky left-0 z-10 bg-slate-50 dark:bg-slate-700 p-2 text-xs font-bold text-psru-navy dark:text-white min-w-[180px] border-t-2 border-slate-200">รวมเข้าร่วม</div>`;
+  acts.forEach(a=>{ const s=actStat(a); tot+=`<div class="bg-slate-50 dark:bg-slate-700 border-t-2 border-l border-slate-200 dark:border-slate-600 grid place-items-center text-[11px] font-bold ${s.rate>=60?'text-emerald-600':s.rate>=35?'text-amber-600':'text-rose-600'}">${s.attend}</div>`; });
+  document.getElementById('matrix').innerHTML=
+    `<div class="grid" style="grid-template-columns:180px repeat(${acts.length},minmax(34px,1fr));">${head}${rows}${tot}</div>`;
+}
+
+/* ============================ WEEKLY ============================ */
+let curWeek=0;
+function renderWeekTabs(){
+  document.getElementById('weekTabs').innerHTML=WEEKS.map((w,i)=>
+    `<button onclick="selWeek(${i})" data-wt="${i}" class="wt px-4 py-2 rounded-xl text-sm font-semibold transition ${i===curWeek?'gradient-navy text-white shadow':'bg-white dark:bg-slate-800 text-psru-textDark dark:text-slate-200 border border-slate-200 dark:border-slate-700'}">${w.label}</button>`
+  ).join('');
+}
+function selWeek(i){ curWeek=i; renderWeekTabs(); renderWeek(); }
+function renderWeek(){
+  const w=WEEKS[curWeek];
+  let at=0,ab=0,pe=0; w.activities.forEach(a=>a.attendees.forEach(p=>{if(p.status==='attend')at++;else if(p.status==='absent')ab++;else pe++;}));
+  const tot=at+ab+pe, rate=tot?Math.round(at/tot*100):0;
+  document.getElementById('weekHead').innerHTML=`
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div><div class="text-xs text-psru-textLight">สัปดาห์</div>
+        <div class="text-xl font-extrabold text-psru-navy dark:text-white">${w.label}</div>
+        <div class="text-sm text-psru-textLight">${w.activities.length} กิจกรรม</div></div>
+      <div class="flex items-center gap-6">
+        ${ring(rate,'#002C6C')}
+        <div class="grid grid-cols-3 gap-4 text-center">
+          <div><div class="text-2xl font-extrabold text-emerald-600">${at}</div><div class="text-xs text-psru-textLight">เข้าร่วม</div></div>
+          <div><div class="text-2xl font-extrabold text-rose-500">${ab}</div><div class="text-xs text-psru-textLight">ไม่เข้าร่วม</div></div>
+          <div><div class="text-2xl font-extrabold text-slate-400">${pe}</div><div class="text-xs text-psru-textLight">ไม่ระบุ</div></div>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('weekActivities').innerHTML=w.activities.map(a=>{
+    const s=actStat(a);
+    const chips=a.attendees.map(p=>`<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full ${p.status==='attend'?'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300':p.status==='absent'?'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300':'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}"><i class="fa-solid ${p.status==='attend'?'fa-check':p.status==='absent'?'fa-xmark':'fa-minus'}"></i>${shortName(p.name)}</span>`).join('');
+    return `<div class="card rounded-2xl p-5 cursor-pointer hover:shadow-lg transition" onclick="showActivity(${w.id},'${a.id}')">
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <h4 class="font-bold text-psru-navy dark:text-white leading-snug">${a.title}</h4>
+        <span class="shrink-0 text-sm font-extrabold ${s.rate>=60?'text-emerald-600':s.rate>=35?'text-amber-600':'text-rose-600'}">${s.rate}%</span>
+      </div>
+      <div class="text-xs text-psru-textLight space-y-1 mb-3">
+        ${a.when?`<div><i class="fa-regular fa-clock w-4"></i>${a.when}</div>`:''}
+        ${a.where?`<div><i class="fa-solid fa-location-dot w-4"></i>${a.where}</div>`:''}
+      </div>
+      <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden mb-3 flex">
+        <div style="width:${s.attend/s.total*100}%" class="bg-emerald-500"></div>
+        <div style="width:${s.absent/s.total*100}%" class="bg-rose-500"></div>
+        <div style="width:${s.pending/s.total*100}%" class="bg-slate-300 dark:bg-slate-600"></div>
+      </div>
+      <div class="flex flex-wrap gap-1.5">${chips}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ============================ PEOPLE ============================ */
+function renderPeople(){
+  const ranked=[...ROSTER].sort((a,b)=>b.rate-a.rate);
+  document.getElementById('peopleList').innerHTML=ranked.map((p,i)=>`
+    <div class="flex items-center gap-4 px-5 py-3 border-t border-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700/40 cursor-pointer" onclick="showPerson(${p.no})">
+      <div class="w-8 text-center font-extrabold ${i<3?'text-psru-gold':'text-psru-textLight'}">${i+1}</div>
+      <div class="w-10 h-10 rounded-full gradient-navy text-white grid place-items-center text-sm font-bold shrink-0">${shortName(p.name).replace(/^[^ก-ฮ]*/,'').charAt(0)||'ผ'}</div>
+      <div class="flex-1 min-w-0">
+        <div class="font-semibold text-psru-textDark dark:text-slate-200 truncate">${shortName(p.name)}</div>
+        <div class="text-xs text-psru-textLight truncate">${p.position}</div>
+      </div>
+      <div class="hidden sm:flex items-center gap-1 text-xs text-psru-textLight w-40 shrink-0">
+        <span class="text-emerald-600 font-semibold">${p.attend}</span>/<span class="text-rose-500">${p.absent}</span>/<span class="text-slate-400">${p.pending}</span>
+        <div class="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden ml-2"><div style="width:${p.rate}%" class="h-full ${p.rate>=60?'bg-emerald-500':p.rate>=35?'bg-amber-500':'bg-rose-500'}"></div></div>
+      </div>
+      <div class="w-14 text-right font-extrabold ${p.rate>=60?'text-emerald-600':p.rate>=35?'text-amber-600':'text-rose-600'}">${p.rate}%</div>
+    </div>`).join('');
+}
+
+/* ============================ MODALS ============================ */
+function openModal(html){ const m=document.getElementById('modal'); document.getElementById('modalBody').innerHTML=html; m.classList.remove('hidden'); m.classList.add('flex'); }
+function closeModal(){ const m=document.getElementById('modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+function modalHead(title,sub){ return `<div class="gradient-navy text-white p-5 rounded-t-2xl flex items-start justify-between gap-3 sticky top-0">
+  <div><div class="font-extrabold leading-snug">${title}</div>${sub?`<div class="text-blue-200 text-xs mt-1">${sub}</div>`:''}</div>
+  <button onclick="closeModal()" class="text-white/80 hover:text-white text-xl shrink-0"><i class="fa-solid fa-xmark"></i></button></div>`; }
+
+function showActivity(wid,aid){
+  const w=WEEKS.find(x=>x.id===wid); const a=w.activities.find(x=>x.id===aid); const s=actStat(a);
+  const list=a.attendees.map(p=>`<div class="flex items-center gap-3 px-4 py-2.5 border-t border-slate-100">
+    <span class="w-7 h-7 rounded-full grid place-items-center text-xs ${ST[p.status].cls} text-white"><i class="fa-solid ${p.status==='attend'?'fa-check':p.status==='absent'?'fa-xmark':'fa-minus'}"></i></span>
+    <div class="flex-1 min-w-0"><div class="text-sm font-medium text-psru-textDark dark:text-slate-200">${shortName(p.name)}</div>
+    <div class="text-[11px] text-psru-textLight truncate">${p.position}</div></div></div>`).join('');
+  openModal(modalHead(a.title,w.label)+`
+    <div class="p-5 space-y-1 text-sm text-psru-textLight border-b border-slate-100">
+      ${a.when?`<div><i class="fa-regular fa-clock w-5"></i>${a.when}</div>`:''}
+      ${a.where?`<div><i class="fa-solid fa-location-dot w-5"></i>${a.where}</div>`:''}
+      <div class="flex gap-4 pt-2 font-semibold"><span class="text-emerald-600">เข้าร่วม ${s.attend}</span><span class="text-rose-500">ไม่เข้าร่วม ${s.absent}</span><span class="text-slate-400">ไม่ระบุ ${s.pending}</span><span class="ml-auto text-psru-navy dark:text-white">${s.rate}%</span></div>
+    </div>${list}`);
+}
+function showPerson(no){
+  const p=PEOPLE[no];
+  let rows='';
+  WEEKS.forEach(w=>w.activities.forEach(a=>{ const pr=a.attendees.find(x=>x.no===no); if(!pr)return;
+    rows+=`<div class="flex items-center gap-3 px-4 py-2.5 border-t border-slate-100">
+      <span class="w-6 h-6 rounded grid place-items-center text-[10px] ${ST[pr.status].cls} text-white"><i class="fa-solid ${pr.status==='attend'?'fa-check':pr.status==='absent'?'fa-xmark':'fa-minus'}"></i></span>
+      <div class="flex-1 min-w-0"><div class="text-sm text-psru-textDark dark:text-slate-200 truncate">${a.title}</div><div class="text-[11px] text-psru-textLight">${w.label}</div></div></div>`;
+  }));
+  openModal(modalHead(shortName(p.name),p.position)+`
+    <div class="p-5 grid grid-cols-4 gap-3 text-center border-b border-slate-100">
+      <div>${ring(p.rate,'#002C6C')}</div>
+      <div class="grid place-items-center"><div class="text-2xl font-extrabold text-emerald-600">${p.attend}</div><div class="text-xs text-psru-textLight">เข้าร่วม</div></div>
+      <div class="grid place-items-center"><div class="text-2xl font-extrabold text-rose-500">${p.absent}</div><div class="text-xs text-psru-textLight">ไม่เข้าร่วม</div></div>
+      <div class="grid place-items-center"><div class="text-2xl font-extrabold text-slate-400">${p.pending}</div><div class="text-xs text-psru-textLight">ไม่ระบุ</div></div>
+    </div>
+    <div class="px-5 py-3 text-xs font-bold text-psru-navy dark:text-white">ประวัติการเข้าร่วม (${p.total} กิจกรรม)</div>${rows}`);
+}
+
+/* ============================ EXPORT ============================ */
+function exportCSV(){
+  let rows=[['สัปดาห์','กิจกรรม','วันเวลา','สถานที่','ลำดับ','ชื่อ','ตำแหน่ง','สถานะ']];
+  const map={attend:'เข้าร่วม',absent:'ไม่เข้าร่วม',pending:'ไม่ระบุ'};
+  WEEKS.forEach(w=>w.activities.forEach(a=>a.attendees.forEach(p=>
+    rows.push([w.label,a.title,a.when,a.where,p.no,p.name,p.position,map[p.status]]))));
+  const csv='﻿'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const b=new Blob([csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u; a.download='executive-attendance-2569.csv'; a.click(); URL.revokeObjectURL(u);
+}
+
+/* ============================ TOAST ============================ */
+function toast(msg,ok){
+  let t=document.getElementById('toast');
+  if(!t){ t=document.createElement('div'); t.id='toast'; t.className='fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] no-print'; document.body.appendChild(t); }
+  t.innerHTML=`<div class="px-5 py-3 rounded-xl shadow-lg text-white text-sm font-semibold ${ok===false?'bg-rose-600':'bg-emerald-600'}"><i class="fa-solid ${ok===false?'fa-circle-exclamation':'fa-circle-check'} mr-2"></i>${msg}</div>`;
+  t.style.opacity='1';
+  clearTimeout(window._tt); window._tt=setTimeout(()=>{ t.style.transition='opacity .4s'; t.style.opacity='0'; },2600);
+}
+
+/* ============================ SURVEY BUILDER ============================ */
+// in-memory draft: activities each carry a status map {no: 'attend'|'absent'|'pending'}
+let BD = { activities:[] };
+function blankActivity(){ const st={}; DEFAULT_ROSTER.forEach(p=>st[p.no]='pending'); return {title:'',when:'',where:'',st}; }
+function builderAuto(){
+  const n=Math.max(1,Math.min(20,parseInt(document.getElementById('bCount').value||'3',10)));
+  BD.activities=Array.from({length:n},()=>blankActivity());
+  renderBuilder(); toast('สร้างฟอร์มอัตโนมัติ '+n+' กิจกรรม พร้อมรายชื่อผู้บริหาร');
+}
+function builderAddActivity(){ BD.activities.push(blankActivity()); renderBuilder(); }
+function builderRemoveActivity(i){ BD.activities.splice(i,1); renderBuilder(); }
+function builderSetStatus(i,no,val){
+  const a=BD.activities[i]; a.st[no]=(a.st[no]===val?'pending':val); renderBuilder();
+}
+function builderFill(i,val){ const a=BD.activities[i]; DEFAULT_ROSTER.forEach(p=>a.st[p.no]=val); renderBuilder(); }
+function builderField(i,f,v){ BD.activities[i][f]=v; }
+function actDraftStat(a){ let at=0,ab=0,pe=0; DEFAULT_ROSTER.forEach(p=>{const s=a.st[p.no]; if(s==='attend')at++;else if(s==='absent')ab++;else pe++;}); return {at,ab,pe}; }
+
+function renderBuilder(){
+  const wrap=document.getElementById('bActivities');
+  const empty=document.getElementById('bEmpty'), actions=document.getElementById('bActions');
+  if(!BD.activities.length){ wrap.innerHTML=''; empty.classList.remove('hidden'); actions.classList.add('hidden'); return; }
+  empty.classList.add('hidden'); actions.classList.remove('hidden');
+  wrap.innerHTML=BD.activities.map((a,i)=>{
+    const s=actDraftStat(a);
+    const rows=DEFAULT_ROSTER.map(p=>`
+      <tr class="border-t border-slate-100 dark:border-slate-700">
+        <td class="px-2 py-1.5 text-center text-xs text-psru-textLight">${p.no}</td>
+        <td class="px-2 py-1.5 text-sm text-psru-textDark dark:text-slate-200">${shortName(p.name)}</td>
+        <td class="px-2 py-1.5 text-xs text-psru-textLight hidden sm:table-cell">${p.position}</td>
+        <td class="px-2 py-1.5 text-center">
+          <button onclick="builderSetStatus(${i},${p.no},'attend')" title="เข้าร่วม"
+            class="w-7 h-7 rounded-md border-2 ${a.st[p.no]==='attend'?'bg-emerald-500 border-emerald-500 text-white':'border-slate-300 dark:border-slate-500 text-transparent hover:border-emerald-400'}"><i class="fa-solid fa-check text-xs"></i></button>
+        </td>
+        <td class="px-2 py-1.5 text-center">
+          <button onclick="builderSetStatus(${i},${p.no},'absent')" title="ไม่เข้าร่วม"
+            class="w-7 h-7 rounded-md border-2 ${a.st[p.no]==='absent'?'bg-rose-500 border-rose-500 text-white':'border-slate-300 dark:border-slate-500 text-transparent hover:border-rose-400'}"><i class="fa-solid fa-xmark text-xs"></i></button>
+        </td>
+      </tr>`).join('');
+    return `<div class="card rounded-2xl overflow-hidden">
+      <div class="bg-slate-50 dark:bg-slate-700/40 p-4 flex items-start gap-3">
+        <span class="w-8 h-8 shrink-0 rounded-lg gradient-navy text-white grid place-items-center font-bold text-sm">${i+1}</span>
+        <div class="flex-1 min-w-0 space-y-2">
+          <input value="${(a.title||'').replace(/"/g,'&quot;')}" oninput="builderField(${i},'title',this.value)" placeholder="ชื่อกิจกรรม / การประชุม"
+            class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-psru-gold">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input value="${(a.when||'').replace(/"/g,'&quot;')}" oninput="builderField(${i},'when',this.value)" placeholder="วัน–เวลา เช่น วันจันทร์ 7 ก.ค. 09:00–12:00"
+              class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-psru-gold">
+            <input value="${(a.where||'').replace(/"/g,'&quot;')}" oninput="builderField(${i},'where',this.value)" placeholder="สถานที่"
+              class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-psru-gold">
+          </div>
+        </div>
+        <button onclick="builderRemoveActivity(${i})" title="ลบกิจกรรม" class="text-rose-500 hover:text-rose-700 px-2"><i class="fa-solid fa-trash-can"></i></button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead><tr class="text-xs text-psru-textLight bg-white dark:bg-slate-800">
+            <th class="px-2 py-2 font-semibold w-10">No.</th>
+            <th class="px-2 py-2 font-semibold text-left">ชื่อ</th>
+            <th class="px-2 py-2 font-semibold text-left hidden sm:table-cell">ตำแหน่ง</th>
+            <th class="px-2 py-2 font-semibold text-emerald-600 w-16">เข้าร่วม</th>
+            <th class="px-2 py-2 font-semibold text-rose-500 w-20">ไม่เข้าร่วม</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="p-3 flex flex-wrap items-center gap-2 bg-slate-50 dark:bg-slate-700/40 text-xs">
+        <span class="font-semibold text-psru-navy dark:text-white">รวม:</span>
+        <span class="text-emerald-600 font-semibold">เข้าร่วม ${s.at}</span>
+        <span class="text-rose-500 font-semibold">ไม่เข้าร่วม ${s.ab}</span>
+        <span class="text-slate-400">ไม่ระบุ ${s.pe}</span>
+        <span class="ml-auto flex gap-1">
+          <button onclick="builderFill(${i},'attend')" class="px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100">ทั้งหมดเข้าร่วม</button>
+          <button onclick="builderFill(${i},'absent')" class="px-2 py-1 rounded-md bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-100">ทั้งหมดไม่เข้าร่วม</button>
+          <button onclick="builderFill(${i},'pending')" class="px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-600 text-slate-500 dark:text-slate-300 hover:bg-slate-200">ล้าง</button>
+        </span>
+      </div>
+    </div>`;
+  }).join('');
+}
+function draftToWeek(){
+  const label=(document.getElementById('bLabel').value||'').trim() || ('แบบสำรวจใหม่ '+new Date().toLocaleDateString('th-TH'));
+  const dl=(document.getElementById('bDeadline').value||'').trim();
+  return {
+    sid:'s'+Date.now().toString(36), label, custom:true,
+    deadline: dl ? new Date(dl).getTime() : null,
+    activities: BD.activities.map(a=>({
+      title:(a.title||'').trim()||'(ไม่ระบุชื่อกิจกรรม)', when:(a.when||'').trim(), where:(a.where||'').trim(),
+      attendees: DEFAULT_ROSTER.map(p=>({no:p.no,name:p.name,position:p.position,status:a.st[p.no]||'pending'}))
+    }))
+  };
+}
+function builderSave(){
+  if(!BD.activities.length){ toast('ยังไม่มีกิจกรรม',false); return; }
+  CUSTOM.push(draftToWeek()); saveCustom(CUSTOM);
+  BD={activities:[]}; document.getElementById('bLabel').value=''; document.getElementById('bDeadline').value=''; renderBuilder();
+  rerenderAll();
+  toast('บันทึกแล้ว — ผลรวมอัปเดตในทุกหน้าของแดชบอร์ด');
+}
+function dlText(ts){ if(!ts) return ''; const d=new Date(ts);
+  return d.toLocaleString('th-TH',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function renderBuilderSaved(){
+  const el=document.getElementById('bSavedList'); if(!el) return;
+  if(!CUSTOM.length){ el.innerHTML=`<div class="p-6 text-center text-sm text-psru-textLight">ยังไม่มีแบบสำรวจที่บันทึก</div>`; return; }
+  el.innerHTML=CUSTOM.map((w,i)=>{
+    let at=0,t=0; w.activities.forEach(a=>a.attendees.forEach(p=>{t++;if(p.status==='attend')at++;}));
+    const rate=t?Math.round(at/t*100):0;
+    const closed=w.deadline&&Date.now()>w.deadline;
+    const dl=w.deadline?`<span class="${closed?'text-rose-500':'text-emerald-600'}"><i class="fa-regular fa-clock"></i> ${closed?'ปิดรับแล้ว':'ปิดรับ'} ${dlText(w.deadline)}</span>`:'<span class="text-slate-400">ไม่มีกำหนดปิด</span>';
+    return `<div class="px-5 py-3 border-t border-slate-100">
+      <div class="flex items-center gap-3">
+        <i class="fa-solid fa-clipboard-check text-psru-gold"></i>
+        <div class="flex-1 min-w-0"><div class="font-semibold text-psru-textDark dark:text-slate-200 truncate">${w.label}</div>
+          <div class="text-xs text-psru-textLight">${w.activities.length} กิจกรรม · อัตราเข้าร่วม ${rate}% · ${dl}</div></div>
+        <button onclick="builderDelete(${i})" class="text-rose-500 hover:text-rose-700 text-sm px-2" title="ลบ"><i class="fa-solid fa-trash-can"></i></button>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-2 pl-7">
+        <button onclick="openShareLink(${i})" class="px-3 py-1.5 rounded-lg bg-psru-navy text-white text-xs font-semibold hover:opacity-90"><i class="fa-solid fa-link mr-1"></i>ลิงก์ให้ตอบ</button>
+        <button onclick="openCollect(${i})" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-semibold text-psru-textDark dark:text-slate-200 hover:border-psru-gold"><i class="fa-solid fa-inbox mr-1"></i>นำเข้าคำตอบ</button>
+        <button onclick="openResults(${i})" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-semibold text-psru-textDark dark:text-slate-200 hover:border-psru-gold"><i class="fa-solid fa-chart-pie mr-1"></i>สรุปผล</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function builderDelete(i){
+  if(!confirm('ลบแบบสำรวจนี้ออกจากแดชบอร์ด?')) return;
+  CUSTOM.splice(i,1); saveCustom(CUSTOM); rerenderAll();
+  toast('ลบแล้ว');
+}
+
+/* ===== shareable respond-link (serverless: encode survey in URL) ===== */
+function b64e(obj){ return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function b64d(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(s)))); }
+function surveyPayload(w){ return {sid:w.sid||('s'+Math.random().toString(36).slice(2)), l:w.label, d:w.deadline||null,
+  api:API_BASE||undefined, a:w.activities.map(x=>({t:x.title,w:x.when,p:x.where}))}; }
+// โหมดออนไลน์: ลิงก์สั้น ฝังแค่รหัสแบบสำรวจ (sid) — หน้าตอบจะดึงรายละเอียดจากเซิร์ฟเวอร์เอง
+// โหมดออฟไลน์: ต้องฝังข้อมูลทั้งหมดไว้ในลิงก์ (ไม่มีเซิร์ฟเวอร์ให้ดึง) ลิงก์จึงยาวกว่า
+function apiParam(){ return (API_BASE && API_BASE!==DEFAULT_API_BASE) ? '&api='+encodeURIComponent(API_BASE) : ''; }
+function respondLink(w, online){
+  const base=location.href.split('#')[0];
+  if(online) return base+'#s='+encodeURIComponent(w.sid)+apiParam();
+  return base+'#r='+b64e(surveyPayload(w));
+}
+function resultsLink(w){ const base=location.href.split('#')[0]; return base+'#v='+encodeURIComponent(w.sid)+apiParam(); }
+async function openShareLink(i){
+  const w=CUSTOM[i]; if(!w.sid){ w.sid='s'+Date.now().toString(36); saveCustom(CUSTOM); }
+  let online=false;
+  if(API_BASE){
+    try{ await apiPublishSurvey(w); online=true; }
+    catch(e){ toast('เผยแพร่ขึ้นระบบไม่สำเร็จ — จะใช้โหมดรหัสคำตอบแทน',false); }
+  }
+  const link=respondLink(w, online);
+  const closed=w.deadline&&Date.now()>w.deadline;
+  const onlineNote = online
+    ? '<div class="p-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>โหมดออนไลน์: ผู้บริหารกด “ส่งคำตอบ” แล้วเข้าระบบทันที ไม่ต้องส่งรหัสกลับ (ลิงก์นี้เป็นลิงก์สั้น)</div>'
+    : '<div class="p-2 rounded-lg bg-amber-50 text-amber-700 text-xs"><i class="fa-solid fa-circle-info mr-1"></i>โหมดออฟไลน์: ผู้ตอบจะได้รหัสคำตอบส่งกลับให้ผู้ดูแลนำเข้า (ตั้ง Backend URL เพื่อเปิดโหมดออนไลน์)</div>';
+  openModal(modalHead('ลิงก์ให้ผู้บริหารเข้ามาตอบ',w.label)+`
+    <div class="p-5 space-y-3">
+      <p class="text-sm text-psru-textLight">ส่งลิงก์นี้ให้ผู้บริหารผ่าน LINE/อีเมล ผู้รับเปิดแล้วเลือกชื่อตนเองและติ๊ก เข้าร่วม/ไม่เข้าร่วม ${w.deadline?'ระบบจะ<b>ปิดรับอัตโนมัติ</b>เมื่อถึง '+dlText(w.deadline):'(ยังไม่ได้ตั้งกำหนดปิด)'}</p>
+      ${onlineNote}
+      ${closed?'<div class="p-2 rounded-lg bg-rose-50 text-rose-600 text-xs">หมายเหตุ: เลยกำหนดปิดรับแล้ว ผู้ตอบจะเห็นหน้าปิดรับ</div>':''}
+      <textarea readonly id="shareUrl" class="w-full h-16 p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-xs break-all">${link}</textarea>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="copyText(document.getElementById('shareUrl').value)" class="px-4 py-2 rounded-xl gradient-navy text-white text-sm font-semibold"><i class="fa-solid fa-copy mr-1.5"></i>คัดลอกลิงก์</button>
+        <a href="https://line.me/R/msg/text/?${encodeURIComponent('แบบสำรวจการเข้าร่วมกิจกรรม: '+w.label+'\n'+link)}" target="_blank" title="เปิด LINE แล้วเลือกส่งเข้าแชทหรือกลุ่มที่ต้องการ" class="px-4 py-2 rounded-xl bg-[#06C755] text-white text-sm font-semibold"><i class="fa-brands fa-line mr-1.5"></i>ส่งเข้า LINE (เลือกกลุ่ม/แชท)</a>
+        <a href="${link}" target="_blank" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-sm font-semibold text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-up-right-from-square mr-1.5"></i>เปิดดูหน้าตอบ</a>
+        ${online?`<a href="${resultsLink(w)}" target="_blank" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-sm font-semibold text-psru-textDark dark:text-slate-200"><i class="fa-solid fa-chart-pie mr-1.5"></i>ดูผลสด</a>`:''}
+      </div>
+    </div>`);
+}
+function saveApi(){ setApiBase(document.getElementById('bApi').value); renderApiState(); renderHelp(); toast(API_BASE?'บันทึก Backend URL แล้ว':'ล้างค่าแล้ว (กลับเป็นโหมดออฟไลน์)'); }
+function renderApiState(){
+  const inp=document.getElementById('bApi'); if(inp&&!inp.value) inp.value=API_BASE;
+  const el=document.getElementById('apiState'); if(!el) return;
+  el.innerHTML=API_BASE?'<span class="text-emerald-600"><i class="fa-solid fa-circle-check"></i> ออนไลน์</span>':'<span class="text-slate-400">ออฟไลน์</span>';
+}
+function copyText(t){ navigator.clipboard?.writeText(t).then(()=>toast('คัดลอกแล้ว')).catch(()=>toast('คัดลอกไม่สำเร็จ',false)); }
+
+/* ============================ HELP / SYSTEM STATUS ============================ */
+function renderHelp(){
+  const el=document.getElementById('helpStatus'); if(!el) return;
+  el.innerHTML = API_BASE ? `
+    <div class="rounded-2xl p-5 sm:p-6 bg-emerald-50 dark:bg-emerald-500/10 border-2 border-emerald-200 dark:border-emerald-500/30 flex flex-col sm:flex-row sm:items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-emerald-500 text-white grid place-items-center text-2xl shrink-0"><i class="fa-solid fa-circle-check"></i></div>
+      <div class="flex-1 min-w-0">
+        <div class="text-lg font-extrabold text-emerald-700 dark:text-emerald-300">ระบบพร้อมใช้งาน — โหมดออนไลน์</div>
+        <div class="text-sm text-emerald-700/80 dark:text-emerald-300/70 break-all">เชื่อมต่อ Backend: ${API_BASE}</div>
+        <div class="text-xs text-emerald-700/70 dark:text-emerald-300/60 mt-1">ผู้บริหารกด “ส่งคำตอบ” แล้วเข้าระบบทันที ไม่ต้องส่งรหัสกลับ</div>
+      </div>
+      <button onclick="checkBackendHealth()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold shrink-0"><i class="fa-solid fa-stethoscope mr-1.5"></i>ตรวจสอบทันที</button>
+    </div>
+    <div id="healthResult" class="mt-2 text-sm px-1"></div>
+  ` : `
+    <div class="rounded-2xl p-5 sm:p-6 bg-amber-50 dark:bg-amber-500/10 border-2 border-amber-200 dark:border-amber-500/30 flex flex-col sm:flex-row sm:items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-amber-500 text-white grid place-items-center text-2xl shrink-0"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div class="flex-1 min-w-0">
+        <div class="text-lg font-extrabold text-amber-700 dark:text-amber-300">โหมดออฟไลน์ — ยังไม่ได้เชื่อมต่อระบบ</div>
+        <div class="text-sm text-amber-700/80 dark:text-amber-300/70">ผู้ตอบจะได้รหัสคำตอบส่งกลับให้ผู้ดูแลนำเข้าเอง (ใช้งานได้ปกติ แต่ไม่กระชับเท่าโหมดออนไลน์)</div>
+      </div>
+      <button onclick="nav('builder')" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold shrink-0"><i class="fa-solid fa-gear mr-1.5"></i>ไปตั้งค่า</button>
+    </div>`;
+}
+async function checkBackendHealth(){
+  const el=document.getElementById('healthResult'); if(!el) return;
+  el.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> กำลังตรวจสอบ...';
+  try{
+    const t0=performance.now();
+    const r=await fetch(`${API_BASE.replace(/\/+$/,'')}/api/health`);
+    const ms=Math.round(performance.now()-t0);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    el.innerHTML=`<span class="text-emerald-600"><i class="fa-solid fa-circle-check"></i> เชื่อมต่อสำเร็จ (${ms} ms) — ${escapeHtml(data.service||'')}</span>`;
+  }catch(e){
+    el.innerHTML=`<span class="text-rose-600"><i class="fa-solid fa-circle-xmark"></i> เชื่อมต่อไม่สำเร็จ: ${escapeHtml(e.message)}</span>`;
+  }
+}
+
+/* ===== collect responses ===== */
+function openCollect(i){
+  const w=CUSTOM[i];
+  const onlineBlock = API_BASE ? `
+      <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 mb-1">
+        <p class="text-sm text-emerald-800 dark:text-emerald-300 mb-2"><i class="fa-solid fa-cloud mr-1"></i>โหมดออนไลน์: ดึงคำตอบที่ผู้บริหารส่งเข้าระบบมารวมผลอัตโนมัติ</p>
+        <button onclick="pullResponses(${i})" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold"><i class="fa-solid fa-cloud-arrow-down mr-1.5"></i>ดึงคำตอบจากระบบ</button>
+      </div>
+      <div class="text-center text-xs text-psru-textLight">— หรือนำเข้าด้วยรหัสคำตอบ —</div>` : '';
+  openModal(modalHead('นำเข้าคำตอบจากผู้บริหาร',w.label)+`
+    <div class="p-5 space-y-3">
+      ${onlineBlock}
+      <p class="text-sm text-psru-textLight">วางรหัสคำตอบที่ได้รับ (วางได้หลายรหัส บรรทัดละ 1 รหัส) แล้วกดนำเข้า — ระบบจะอัปเดตสถานะการเข้าร่วมและรวมผลให้</p>
+      <textarea id="collectBox" class="w-full h-32 p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs" placeholder="วางรหัสคำตอบที่นี่..."></textarea>
+      <button onclick="importAnswers(${i})" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold"><i class="fa-solid fa-inbox mr-1.5"></i>นำเข้าคำตอบ</button>
+    </div>`);
+}
+async function pullResponses(i){
+  const w=CUSTOM[i];
+  if(!API_BASE){ toast('ยังไม่ได้ตั้ง Backend URL',false); return; }
+  try{
+    const r=await fetch(`${API_BASE}/api/surveys/${encodeURIComponent(w.sid)}/responses`);
+    if(!r.ok) throw new Error(r.status);
+    const data=await r.json(); let n=0;
+    (data.responses||[]).forEach(resp=>{
+      w.activities.forEach((act,ai)=>{
+        const st=resp.answers[ai]; if(!st) return;
+        const pr=act.attendees.find(p=>p.no===resp.no);
+        if(pr) pr.status=st;
+      });
+      n++;
+    });
+    saveCustom(CUSTOM); rerenderAll(); closeModal();
+    toast(`ดึงคำตอบจากระบบแล้ว ${n} ท่าน`);
+  }catch(e){ toast('ดึงคำตอบไม่สำเร็จ: '+e.message,false); }
+}
+function importAnswers(i){
+  const w=CUSTOM[i];
+  const raw=(document.getElementById('collectBox').value||'').trim();
+  if(!raw){ toast('ยังไม่ได้วางรหัสคำตอบ',false); return; }
+  let ok=0,fail=0;
+  raw.split(/\s+/).filter(Boolean).forEach(code=>{
+    try{
+      let c=code; const m=code.match(/#a=([^\s]+)/); if(m) c=m[1];
+      const ans=b64d(c);             // {sid, no, ans:[status,...]}
+      if(ans.sid && w.sid && ans.sid!==w.sid){ fail++; return; }
+      w.activities.forEach((act,ai)=>{
+        const st=ans.ans[ai]; if(!st) return;
+        const pr=act.attendees.find(p=>p.no===ans.no);
+        if(pr) pr.status=st;
+      });
+      ok++;
+    }catch(e){ fail++; }
+  });
+  saveCustom(CUSTOM); rerenderAll(); closeModal();
+  toast(`นำเข้าสำเร็จ ${ok} รายการ${fail?(' · ผิดพลาด '+fail):''}`, fail&&!ok?false:true);
+}
+
+/* ===== results summary ===== */
+function openResults(i){
+  const w=CUSTOM[i];
+  const rows=w.activities.map((a,ai)=>{ const s=actStat(a);
+    return `<div class="px-4 py-2.5 border-t border-slate-100">
+      <div class="text-sm font-medium text-psru-textDark dark:text-slate-200">${ai+1}. ${a.title}</div>
+      <div class="text-xs mt-1"><span class="text-emerald-600">เข้าร่วม ${s.attend}</span> · <span class="text-rose-500">ไม่เข้าร่วม ${s.absent}</span> · <span class="text-slate-400">ไม่ระบุ ${s.pending}</span> · <b>${s.rate}%</b></div>
+    </div>`;}).join('');
+  openModal(modalHead('สรุปผลแบบสำรวจ',w.label)+`<div>${rows}</div>
+    <div class="p-4"><button onclick="closeModal()" class="w-full px-4 py-2 rounded-xl gradient-navy text-white text-sm font-semibold">ปิด</button></div>`);
+}
+
+/* ===== respondent screen (opened from #r=/#s= link) + live results (#v=) ===== */
+let RSP=null; // {survey, answers:[status...], no}
+function hideChromeForOverlay(){ ['sidebar','main','topbar','backdrop'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; }); }
+function hashParam(h,key){ const m=h.match(new RegExp('[#&]'+key+'=([^&]+)')); return m?decodeURIComponent(m[1]):null; }
+function checkRespondRoute(){
+  const h=location.hash||'';
+  const vSid=hashParam(h,'v');
+  if(vSid){
+    hideChromeForOverlay();
+    document.getElementById('respondScreen').classList.remove('hidden');
+    renderResultsView(vSid, hashParam(h,'api')||DEFAULT_API_BASE);
+    return true;
+  }
+  const sSid=hashParam(h,'s');
+  if(sSid){
+    hideChromeForOverlay();
+    document.getElementById('respondScreen').classList.remove('hidden');
+    loadShortSurvey(sSid, hashParam(h,'api')||DEFAULT_API_BASE);
+    return true;
+  }
+  const rPayload=hashParam(h,'r');
+  if(!rPayload) return false;
+  try{ RSP={survey:b64d(rPayload), no:null, answers:[]}; }catch(e){ return false; }
+  hideChromeForOverlay();
+  document.getElementById('respondScreen').classList.remove('hidden');
+  renderRespond();
+  return true;
+}
+async function loadShortSurvey(sid, api){
+  const el=document.getElementById('respondScreen');
+  el.innerHTML=`<div class="max-w-2xl mx-auto p-10 text-center text-psru-textLight"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i><div>กำลังโหลดแบบสำรวจ...</div></div>`;
+  try{
+    const r=await fetch(`${api.replace(/\/+$/,'')}/api/surveys/${encodeURIComponent(sid)}`);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const data=await r.json();
+    RSP={survey:{sid:data.sid, l:data.label, d:data.deadline, api,
+      a:(data.activities||[]).map(x=>({t:x.title,w:x.when,p:x.where}))}, no:null, answers:[]};
+    renderRespond();
+  }catch(e){
+    el.innerHTML=`<div class="max-w-2xl mx-auto p-10 text-center"><i class="fa-solid fa-triangle-exclamation text-3xl text-rose-400 mb-2"></i>
+      <div class="font-bold text-psru-navy dark:text-white">โหลดแบบสำรวจไม่สำเร็จ</div>
+      <div class="text-psru-textLight text-sm mt-1">ลิงก์อาจไม่ถูกต้องหรือระบบขัดข้อง กรุณาลองใหม่อีกครั้ง</div></div>`;
+  }
+}
+// สร้าง HTML การ์ดสรุปผลรายกิจกรรม (ใช้ร่วมกันทั้งหน้า "ดูผลสด" และหน้าหลังส่งคำตอบ)
+function buildResultsRows(data){
+  const acts=data.activities||[], responses=data.responses||[];
+  return acts.map((a,ai)=>{
+    const statusByNo={}; responses.forEach(rp=>{ const st=rp.answers[ai]; if(st) statusByNo[rp.no]=st; });
+    let at=0,ab=0,pe=0;
+    const chips=DEFAULT_ROSTER.map(p=>{ const st=statusByNo[p.no]||'pending';
+      if(st==='attend')at++; else if(st==='absent')ab++; else pe++;
+      return `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full ${st==='attend'?'bg-emerald-50 text-emerald-700':st==='absent'?'bg-rose-50 text-rose-600':'bg-slate-100 text-slate-500'}"><i class="fa-solid ${st==='attend'?'fa-check':st==='absent'?'fa-xmark':'fa-minus'}"></i>${escapeHtml(shortName(p.name))}</span>`;
+    }).join('');
+    const rate=DEFAULT_ROSTER.length?Math.round(at/DEFAULT_ROSTER.length*100):0;
+    return `<div class="card rounded-2xl p-4 mb-3">
+      <div class="flex items-start justify-between gap-3 mb-1">
+        <div class="font-semibold text-psru-navy dark:text-white">${ai+1}. ${escapeHtml(a.title)}</div>
+        <span class="shrink-0 text-sm font-extrabold ${rate>=60?'text-emerald-600':rate>=35?'text-amber-600':'text-rose-600'}">${rate}%</span>
+      </div>
+      <div class="text-xs text-psru-textLight mb-2">เข้าร่วม ${at} · ไม่เข้าร่วม ${ab} · ไม่ระบุ ${pe}</div>
+      <div class="flex flex-wrap gap-1.5">${chips}</div>
+    </div>`;
+  }).join('');
+}
+async function fetchSurvey(sid, api){
+  const r=await fetch(`${api.replace(/\/+$/,'')}/api/surveys/${encodeURIComponent(sid)}`);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function renderResultsView(sid, api){
+  const el=document.getElementById('respondScreen');
+  el.innerHTML=`<div class="max-w-2xl mx-auto p-10 text-center text-psru-textLight"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i><div>กำลังโหลดผลตอบ...</div></div>`;
+  try{
+    const data=await fetchSurvey(sid, api);
+    const rows=buildResultsRows(data);
+    const head=`<div class="gradient-navy text-white p-6"><div class="max-w-2xl mx-auto">
+        <div class="flex items-center gap-2 text-psru-gold text-xs mb-1"><i class="fa-solid fa-chart-pie"></i> ผลตอบแบบสำรวจ (สด) · PSRU</div>
+        <h1 class="text-xl font-extrabold">${escapeHtml(data.label||'')}</h1>
+        <div class="text-sm text-blue-100 mt-1">ตอบแล้ว ${(data.responses||[]).length} / ${DEFAULT_ROSTER.length} ท่าน</div>
+      </div></div>`;
+    el.innerHTML=head+`<div class="max-w-2xl mx-auto p-4 sm:p-6">${rows||'<div class="card rounded-2xl p-6 text-center text-psru-textLight text-sm">ไม่มีกิจกรรม</div>'}
+      <div class="text-center text-xs text-psru-textLight mt-4">กองวิเทศสัมพันธ์ มหาวิทยาลัยราชภัฏพิบูลสงคราม</div></div>`;
+  }catch(e){
+    el.innerHTML=`<div class="max-w-2xl mx-auto p-10 text-center"><i class="fa-solid fa-triangle-exclamation text-3xl text-rose-400 mb-2"></i>
+      <div class="font-bold text-psru-navy dark:text-white">โหลดผลตอบไม่สำเร็จ</div>
+      <div class="text-psru-textLight text-sm mt-1">ลิงก์อาจไม่ถูกต้องหรือระบบขัดข้อง กรุณาลองใหม่อีกครั้ง</div></div>`;
+  }
+}
+// โหลดผลตอบล่าสุดมาแสดงใต้ข้อความ "แก้ไขคำตอบ" ในหน้ายืนยันการส่งคำตอบ
+async function loadSubmitResults(sid, api){
+  const el=document.getElementById('submitResults'); if(!el) return;
+  try{
+    const data=await fetchSurvey(sid, api);
+    const rows=buildResultsRows(data);
+    const count=(data.responses||[]).length;
+    el.innerHTML=`<div class="text-center text-xs text-psru-textLight mb-3">ตอบแล้ว ${count} / ${DEFAULT_ROSTER.length} ท่าน</div>
+      ${rows||'<div class="text-center text-psru-textLight text-sm py-4">ยังไม่มีข้อมูลกิจกรรม</div>'}`;
+  }catch(e){
+    el.innerHTML=`<div class="text-center text-rose-500 text-sm py-3"><i class="fa-solid fa-triangle-exclamation mr-1"></i>โหลดผลตอบไม่สำเร็จ</div>`;
+  }
+}
+function renderRespond(){
+  const sv=RSP.survey, closed=sv.d&&Date.now()>sv.d;
+  const el=document.getElementById('respondScreen');
+  const head=`<div class="gradient-navy text-white p-6">
+      <div class="max-w-2xl mx-auto">
+        <div class="flex items-center gap-2 text-psru-gold text-xs mb-1"><i class="fa-solid fa-clipboard-list"></i> แบบสำรวจการเข้าร่วมกิจกรรม · PSRU</div>
+        <h1 class="text-xl font-extrabold">${escapeHtml(sv.l)}</h1>
+        ${sv.d?`<div class="text-sm mt-1 ${closed?'text-rose-300':'text-blue-100'}"><i class="fa-regular fa-clock"></i> ${closed?'ปิดรับคำตอบแล้ว':'กำหนดปิดรับ'} ${dlText(sv.d)}</div>`:''}
+      </div></div>`;
+  if(closed){
+    el.innerHTML=head+`<div class="max-w-2xl mx-auto p-6"><div class="card rounded-2xl p-10 text-center">
+      <i class="fa-solid fa-lock text-4xl text-rose-400 mb-3"></i>
+      <h2 class="font-bold text-psru-navy dark:text-white text-lg">ปิดรับคำตอบแล้ว</h2>
+      <p class="text-psru-textLight text-sm mt-1">แบบสำรวจนี้สิ้นสุดเมื่อ ${dlText(sv.d)} — ขออภัยในความไม่สะดวก</p></div></div>`;
+    return;
+  }
+  const picker=`<div class="card rounded-2xl p-5 mb-4">
+      <label class="block text-sm font-semibold text-psru-textDark dark:text-slate-200 mb-2">เลือกชื่อของท่าน</label>
+      <select id="rspName" onchange="rspPick(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+        <option value="">— กรุณาเลือก —</option>
+        ${DEFAULT_ROSTER.map(p=>`<option value="${p.no}" ${RSP.no===p.no?'selected':''}>${escapeHtml(shortName(p.name))} · ${escapeHtml(p.position)}</option>`).join('')}
+      </select></div>`;
+  let body='';
+  if(RSP.no){
+    body=sv.a.map((a,ai)=>{
+      const cur=RSP.answers[ai]||'pending';
+      return `<div class="card rounded-2xl p-4 mb-3">
+        <div class="font-semibold text-psru-navy dark:text-white">${ai+1}. ${escapeHtml(a.t)}</div>
+        <div class="text-xs text-psru-textLight mt-0.5 mb-3">${escapeHtml(a.w||'')}${a.p?' · '+escapeHtml(a.p):''}</div>
+        <div class="flex gap-2">
+          <button onclick="rspAns(${ai},'attend')" class="flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold ${cur==='attend'?'bg-emerald-500 border-emerald-500 text-white':'border-slate-200 dark:border-slate-600 text-psru-textDark dark:text-slate-200'}"><i class="fa-solid fa-check mr-1"></i>เข้าร่วม</button>
+          <button onclick="rspAns(${ai},'absent')" class="flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold ${cur==='absent'?'bg-rose-500 border-rose-500 text-white':'border-slate-200 dark:border-slate-600 text-psru-textDark dark:text-slate-200'}"><i class="fa-solid fa-xmark mr-1"></i>ไม่เข้าร่วม</button>
+        </div></div>`;
+    }).join('');
+    const done=RSP.answers.filter(x=>x&&x!=='pending').length;
+    body+=`<button onclick="rspSubmit()" class="w-full py-3 rounded-xl gradient-gold text-psru-navy font-extrabold mt-2"><i class="fa-solid fa-paper-plane mr-1.5"></i>ส่งคำตอบ (${done}/${sv.a.length})</button>`;
+  } else {
+    body=`<div class="card rounded-2xl p-6 text-center text-psru-textLight text-sm">กรุณาเลือกชื่อของท่านเพื่อเริ่มตอบ</div>`;
+  }
+  el.innerHTML=head+`<div class="max-w-2xl mx-auto p-4 sm:p-6">${picker}${body}
+    <div class="text-center text-xs text-psru-textLight mt-4">กองวิเทศสัมพันธ์ มหาวิทยาลัยราชภัฏพิบูลสงคราม</div></div>`;
+}
+function rspPick(no){ RSP.no=parseInt(no,10)||null; RSP.answers=RSP.survey.a.map(()=> 'pending'); renderRespond(); }
+function rspAns(ai,st){ RSP.answers[ai]=(RSP.answers[ai]===st?'pending':st); renderRespond(); }
+async function rspSubmit(){
+  if(!RSP.no){ toast('กรุณาเลือกชื่อ',false); return; }
+  const p=DEFAULT_ROSTER.find(x=>x.no===RSP.no);
+  const ans=RSP.answers.map(x=>x||'pending');
+  const el=document.getElementById('respondScreen');
+  const headDone=`<div class="gradient-navy text-white p-6"><div class="max-w-2xl mx-auto">
+      <h1 class="text-xl font-extrabold"><i class="fa-solid fa-circle-check text-psru-gold mr-2"></i>ส่งคำตอบเรียบร้อย</h1>
+      <p class="text-blue-100 text-sm mt-1">${escapeHtml(shortName(p.name))} · ${escapeHtml(RSP.survey.l)}</p></div></div>`;
+  // ===== online mode: ส่งเข้าระบบทันที ไม่ต้องมีรหัส =====
+  if(RSP.survey.api){
+    el.innerHTML=headDone+`<div class="max-w-2xl mx-auto p-6"><div class="card rounded-2xl p-8 text-center text-psru-textLight"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i><div>กำลังส่งคำตอบเข้าระบบ...</div></div></div>`;
+    try{
+      const r=await fetch(`${RSP.survey.api.replace(/\/+$/,'')}/api/surveys/${encodeURIComponent(RSP.survey.sid)}/responses`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({no:RSP.no,name:p.name,answers:ans})});
+      if(r.status===403){ el.innerHTML=headDone+`<div class="max-w-2xl mx-auto p-6"><div class="card rounded-2xl p-8 text-center"><i class="fa-solid fa-lock text-3xl text-rose-400 mb-2"></i><div class="font-bold text-psru-navy dark:text-white">ปิดรับคำตอบแล้ว</div></div></div>`; return; }
+      if(!r.ok) throw new Error(r.status);
+      el.innerHTML=headDone+`<div class="max-w-2xl mx-auto p-6 space-y-3">
+        <div class="card rounded-2xl p-8 text-center">
+          <i class="fa-solid fa-circle-check text-5xl text-emerald-500 mb-3"></i>
+          <h2 class="font-bold text-psru-navy dark:text-white text-lg">บันทึกคำตอบของท่านแล้ว</h2>
+          <p class="text-psru-textLight text-sm mt-1">ขอบคุณครับ — ระบบได้รับคำตอบเรียบร้อย ไม่ต้องดำเนินการอื่นเพิ่มเติม</p>
+        </div>
+        <button onclick="RSP.no=null;renderRespond();" class="block mx-auto text-sm text-psru-textLight underline">แก้ไขคำตอบ</button>
+        <div class="pt-3">
+          <div class="text-xs font-bold text-psru-navy dark:text-white uppercase tracking-wide mb-2 text-center"><i class="fa-solid fa-chart-pie mr-1 text-psru-gold"></i>ผลตอบล่าสุด (สด)</div>
+          <div id="submitResults"><div class="text-center text-psru-textLight text-sm py-4"><i class="fa-solid fa-spinner fa-spin mr-1"></i>กำลังโหลดผลตอบ...</div></div>
+        </div>
+      </div>`;
+      loadSubmitResults(RSP.survey.sid, RSP.survey.api);
+      return;
+    }catch(e){ toast('ส่งออนไลน์ไม่สำเร็จ ใช้รหัสคำตอบแทน',false); /* ตกไปใช้โหมดรหัสด้านล่าง */ }
+  }
+  // ===== offline mode: แสดงรหัสคำตอบให้ส่งกลับ =====
+  const code=b64e({sid:RSP.survey.sid, no:RSP.no, ans});
+  el.innerHTML=headDone+`
+    <div class="max-w-2xl mx-auto p-4 sm:p-6 space-y-3">
+      <div class="card rounded-2xl p-5">
+        <p class="text-sm text-psru-textDark dark:text-slate-200 mb-2 font-semibold">กรุณาส่ง “รหัสคำตอบ” นี้กลับให้ผู้ดูแล (คัดลอกแล้วส่งทาง LINE/อีเมล)</p>
+        <textarea readonly id="ansCode" class="w-full h-24 p-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-xs break-all">${code}</textarea>
+        <div class="flex flex-wrap gap-2 mt-2">
+          <button onclick="copyText(document.getElementById('ansCode').value)" class="px-4 py-2 rounded-xl gradient-navy text-white text-sm font-semibold"><i class="fa-solid fa-copy mr-1.5"></i>คัดลอกรหัสคำตอบ</button>
+          <a href="https://line.me/R/msg/text/?${encodeURIComponent('คำตอบแบบสำรวจ ('+shortName(p.name)+'):\n'+code)}" target="_blank" class="px-4 py-2 rounded-xl bg-[#06C755] text-white text-sm font-semibold"><i class="fa-brands fa-line mr-1.5"></i>ส่งทาง LINE</a>
+        </div>
+      </div>
+      <button onclick="RSP.no=null;renderRespond();" class="text-sm text-psru-textLight underline">แก้ไขคำตอบ</button>
+    </div>`;
+}
+function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ===== Excel/CSV import into builder ===== */
+function builderImportFile(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  const isCsv=/\.csv$/i.test(f.name);
+  reader.onload=e=>{
+    try{
+      let rows;
+      if(isCsv){ rows=parseCSV(e.target.result); }
+      else {
+        if(typeof XLSX==='undefined'){ toast('ตัวอ่าน Excel ยังโหลดไม่เสร็จ ลองใหม่อีกครั้ง หรือใช้ไฟล์ CSV',false); return; }
+        const wb=XLSX.read(e.target.result,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+      }
+      ingestRows(rows, f.name);
+    }catch(err){ toast('นำเข้าไม่สำเร็จ: '+err.message,false); }
+    ev.target.value='';
+  };
+  if(isCsv) reader.readAsText(f,'utf-8'); else reader.readAsArrayBuffer(f);
+}
+function parseCSV(text){
+  const out=[]; let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){ const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else { if(c==='"')q=true; else if(c===','){row.push(cur);cur='';} else if(c==='\n'){row.push(cur);out.push(row);row=[];cur='';} else if(c!=='\r')cur+=c; }
+  }
+  if(cur!==''||row.length){ row.push(cur); out.push(row); }
+  return out;
+}
+// map a flat sheet (สัปดาห์,กิจกรรม,วันเวลา,สถานที่,ลำดับ,ชื่อ,ตำแหน่ง,สถานะ) into builder activities
+function ingestRows(rows, fname){
+  if(!rows||rows.length<2){ toast('ไฟล์ว่างหรือรูปแบบไม่ถูกต้อง',false); return; }
+  const header=rows[0].map(x=>String(x).trim());
+  const idx=name=>header.findIndex(h=>h.includes(name));
+  const ci={act:idx('กิจกรรม'),when:idx('วันเวลา')>=0?idx('วันเวลา'):idx('เวลา'),where:idx('สถานที่'),
+            no:idx('ลำดับ'),status:idx('สถานะ'),week:idx('สัปดาห์')};
+  if(ci.act<0){ toast('ไม่พบคอลัมน์ “กิจกรรม” — ใช้รูปแบบเดียวกับไฟล์ส่งออก CSV',false); return; }
+  const acts={}; let order=[];
+  const stMap={'เข้าร่วม':'attend','ไม่เข้าร่วม':'absent','ไม่ระบุ':'pending','attend':'attend','absent':'absent'};
+  rows.slice(1).forEach(r=>{
+    const title=String(r[ci.act]||'').trim(); if(!title) return;
+    if(!acts[title]){ acts[title]={title,when:ci.when>=0?String(r[ci.when]||'').trim():'',where:ci.where>=0?String(r[ci.where]||'').trim():'',st:{}}; order.push(title); DEFAULT_ROSTER.forEach(p=>acts[title].st[p.no]='pending'); }
+    const no=ci.no>=0?parseInt(r[ci.no],10):null;
+    const st=ci.status>=0?(stMap[String(r[ci.status]||'').trim()]||'pending'):'pending';
+    if(no&&acts[title].st[no]!==undefined) acts[title].st[no]=st;
+  });
+  if(!order.length){ toast('ไม่พบข้อมูลกิจกรรม',false); return; }
+  BD.activities=order.map(t=>acts[t]);
+  const wk=ci.week>=0 && rows[1] ? String(rows[1][ci.week]||'').trim():'';
+  if(wk) document.getElementById('bLabel').value=wk;
+  renderBuilder();
+  nav('builder');
+  toast('นำเข้า '+order.length+' กิจกรรมจากไฟล์แล้ว');
+}
+function builderClear(){ if(!BD.activities.length||confirm('ล้างฟอร์มที่กำลังกรอก?')){ BD={activities:[]}; document.getElementById('bLabel').value=''; renderBuilder(); } }
+function builderExportJSON(){
+  if(!BD.activities.length){ toast('ยังไม่มีกิจกรรม',false); return; }
+  const data=JSON.stringify([draftToWeek()],null,1);
+  const b=new Blob([data],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u; a.download='survey-draft.json'; a.click(); URL.revokeObjectURL(u);
+}
+function builderExportCSV(){
+  if(!BD.activities.length){ toast('ยังไม่มีกิจกรรม',false); return; }
+  const w=draftToWeek(); const map={attend:'เข้าร่วม',absent:'ไม่เข้าร่วม',pending:'ไม่ระบุ'};
+  let rows=[['สัปดาห์','กิจกรรม','วันเวลา','สถานที่','ลำดับ','ชื่อ','ตำแหน่ง','สถานะ']];
+  w.activities.forEach(a=>a.attendees.forEach(p=>rows.push([w.label,a.title,a.when,a.where,p.no,p.name,p.position,map[p.status]])));
+  const csv='﻿'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const b=new Blob([csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u; a.download='survey-draft.csv'; a.click(); URL.revokeObjectURL(u);
+}
+function builderPrint(){
+  if(!BD.activities.length){ toast('ยังไม่มีกิจกรรม',false); return; }
+  const w=draftToWeek();
+  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const blocks=w.activities.map((a,i)=>{
+    let at=0,ab=0;
+    const rows=a.attendees.map(p=>{ if(p.status==='attend')at++; if(p.status==='absent')ab++;
+      return `<tr><td class="c">${p.no}</td><td>${esc(p.name)}</td><td>${esc(p.position)}</td>
+        <td class="c">${p.status==='attend'?'✔':'☐'}</td><td class="c">${p.status==='absent'?'✔':'☐'}</td></tr>`;}).join('');
+    return `<table class="act"><tr><td class="hd" colspan="3"><b>${i+1}. ${esc(a.title)}</b><br>${esc(a.when)}${a.where?' ณ '+esc(a.where):''}</td><td class="hd cf" colspan="2">ยืนยันการเข้าร่วม</td></tr>
+      <tr class="th"><td class="c">No.</td><td>ชื่อ</td><td>ตำแหน่ง</td><td class="c">เข้าร่วม</td><td class="c">ไม่เข้าร่วม</td></tr>
+      ${rows}
+      <tr class="tot"><td colspan="3">รวมทั้งสิ้น</td><td class="c">${at}</td><td class="c">${ab}</td></tr></table>`;
+  }).join('');
+  const html=`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>แบบสำรวจ ${esc(w.label)}</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap');
+      body{font-family:'Sarabun',sans-serif;color:#111;padding:24px;}
+      h1{text-align:center;font-size:18px;margin:0 0 2px;} h2{text-align:center;font-size:14px;font-weight:400;margin:0 0 16px;}
+      table.act{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:12px;}
+      table.act td{border:1px solid #888;padding:5px 7px;}
+      .hd{background:#ead9f2;vertical-align:top;} .cf{background:#fff7cc;text-align:center;font-weight:600;width:170px;}
+      .th{background:#f0f0f0;font-weight:600;} .th td:nth-child(4){color:#0a0;} .th td:nth-child(5){color:#c00;}
+      .tot{background:#ddd;font-weight:700;} .c{text-align:center;}
+      @media print{body{padding:0;}}
+    </style></head><body>
+    <h1>แบบสำรวจผู้บริหารเข้าร่วมกิจกรรมประจำสัปดาห์ ที่ ${esc(w.label)}</h1>
+    <h2>จำนวน ${w.activities.length} กิจกรรม</h2>
+    ${blocks}
+    <script>window.onload=function(){setTimeout(function(){window.print();},400);}<\/script>
+    </body></html>`;
+  const win=window.open('','_blank'); if(!win){ toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์',false); return; }
+  win.document.open(); win.document.write(html); win.document.close();
+}
+
+/* ============================ INIT ============================ */
+document.addEventListener('keydown',e=>{ if(e.key==='Escape')closeModal(); });
+// respondent link mode (#r=...) — show only the answer screen
+if(checkRespondRoute()){
+  // still init dark icon for consistency; dashboard stays hidden under overlay
+  if(document.documentElement.classList.contains('dark')) document.getElementById('darkIcon').className='fa-solid fa-sun';
+} else {
+  // content first (never depends on external libs), charts last (Chart.js via CDN)
+  renderKPI(); renderInsights(); renderMatrix(); renderWeekTabs(); renderWeek(); renderPeople();
+  renderBuilder(); renderBuilderSaved(); renderApiState(); renderHelp();
+  if(document.documentElement.classList.contains('dark')) document.getElementById('darkIcon').className='fa-solid fa-sun';
+  function bootCharts(tries){ if(typeof Chart!=='undefined'){ renderCharts(); } else if((tries||0)<40){ setTimeout(()=>bootCharts((tries||0)+1),150); } }
+  bootCharts();
+}
+</script>
+</body>
+</html>
